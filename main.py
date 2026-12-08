@@ -10,6 +10,8 @@ from passlib.context import CryptContext
 from database import session,engine
 import database_models
 import bill_processing
+from alias_middleware import AliasMiddleware
+from secure_payload import IS_PRODUCTION, EncryptedEnvelope, decrypt_envelope, public_key_pem
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -17,7 +19,10 @@ from sqlalchemy.orm import Session
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 MAX_IP_ADDRESSES = 30
 
-app = FastAPI()
+# In production the interactive docs would list every real route, so they are switched off.
+app = FastAPI(**({"docs_url": None, "redoc_url": None, "openapi_url": None} if IS_PRODUCTION else {}))
+# Added before CORS so CORS stays outermost and its headers also reach alias 404 responses.
+app.add_middleware(AliasMiddleware, block_real_paths=IS_PRODUCTION)
 app.add_middleware(CORSMiddleware,
     allow_origins=["http://localhost:3000"],
     allow_credentials=True,
@@ -757,8 +762,20 @@ def read_bill(bill_id: int, db: Session = Depends(get_db)):
         return {"message": "Bill upload not found!"}
     return serialize_bill_upload(db_bill, db)
 
+def decrypt_fields(envelope: EncryptedEnvelope, *names: str) -> list[str]:
+    payload = decrypt_envelope(envelope)
+    values = [payload.get(name) for name in names]
+    if not all(isinstance(v, str) and v for v in values):
+        raise HTTPException(status_code=400, detail="Invalid encrypted payload")
+    return values
+
+@app.get("/auth/key")
+def read_public_key():
+    return {"public_key": public_key_pem()}
+
 @app.post("/login")
-def login(username: str, password: str, db: Session = Depends(get_db)):
+def login(envelope: EncryptedEnvelope, db: Session = Depends(get_db)):
+    username, password = decrypt_fields(envelope, "username", "password")
     db_user = db.query(database_models.User).filter(database_models.User.username == username).first()
     if not db_user or not pwd_context.verify(password, db_user.hashed_password):
         raise HTTPException(status_code=401, detail="Invalid username or password")
@@ -782,7 +799,6 @@ def create_user(
     username: str,
     email: str,
     full_name: str,
-    password: str,
     usergroup_fk: int,
     network_access: str = database_models.NetworkAccess.OPEN.value,
     ip_addresses: list[str] | None = Query(default=None),
@@ -791,8 +807,10 @@ def create_user(
     country_fk: int | None = None,
     pincode_fk: int | None = None,
     profile_photo: str | None = Body(default=None),
+    credentials: EncryptedEnvelope = Body(...),
     db: Session = Depends(get_db),
 ):
+    (password,) = decrypt_fields(credentials, "password")
     usergroup_fk = resolve_usergroup_fk(usergroup_fk, db)
     network_access, ip_addresses = resolve_network_access(network_access, ip_addresses)
     gender_fk = resolve_gender_fk(gender_fk, db)
@@ -824,7 +842,6 @@ def update_user(
     username: str = None,
     email: str = None,
     full_name: str = None,
-    password: str = None,
     network_access: str = None,
     ip_addresses: list[str] | None = Query(default=None),
     usergroup_fk: int | None = None,
@@ -833,11 +850,13 @@ def update_user(
     country_fk: int | None = None,
     pincode_fk: int | None = None,
     profile_photo: str | None = Body(default=None),
+    credentials: EncryptedEnvelope | None = Body(default=None),
     db: Session = Depends(get_db),
 ):
     db_user = db.query(database_models.User).filter(database_models.User.id == user_id).first()
     if not db_user:
         return {"message": "User not found!"}
+    password = decrypt_fields(credentials, "password")[0] if credentials is not None else None
     if username is not None:
         db_user.username = username
     if email is not None:

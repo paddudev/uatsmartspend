@@ -1,0 +1,17 @@
+{
+  "/login": "11af08",
+  "/auth/key": "551708",
+  "/users": "6aeb08",
+  "/usergroup": "3206db",
+  "/capabilitymaster": "797d52",
+  "/commonmaster": "aa6705",
+  "/categorymaster": "3d5dd9",
+  "/productsandservices": "c492c3",
+  "/transactions": "b683e5",
+  "/bills/upload": "3d1e21",
+  "/bills": "cb7e0f",
+  "/country": "a9a848",
+  "/state": "4d61dd",
+  "/district": "2a2668",
+  "/pincode": "b30a88"
+}
