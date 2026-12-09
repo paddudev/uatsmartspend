@@ -13,37 +13,59 @@ function getInitialMode() {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-const LIGHT_CHROME_BG = "#F3F5F9";
+// Layout follows Wireframe/SmartSpend Layout Wireframe.html: navbar, sidebar
+// and footer share one "chrome" surface that wraps an inset, lighter content
+// "canvas"; cards on the canvas are flat white with a hairline border.
+// Primary stays MUI's #1976d2 so buttons/links/charts are unchanged.
+const SHELL = {
+  light: {
+    chrome: "#E2E7ED",
+    canvas: "#F9FAFC",
+    paper: "#FFFFFF",
+    navHover: "#D6DBE3",
+    border: "#DADEE3",
+    activeText: "#0D3C73",
+  },
+  dark: {
+    chrome: "#0F1217",
+    canvas: "#171B21",
+    paper: "#1F242C",
+    navHover: "#232933",
+    border: "#2C333D",
+    activeText: "#90CAF9",
+  },
+};
 
-// Same primary blue used throughout the app (MUI's default #1976d2). The app
-// chrome (AppBar, Drawer, page background) uses a soft light blue-grey in
-// light mode, with near-black text (theme.palette.text.primary, >15:1
-// contrast against #F3F5F9) — while content surfaces (Paper/Card/Table)
-// keep the default white so they read as elevated cards against the chrome.
-// In dark mode the header uses grey.900 (~16:1 contrast with white) since a
-// light-mode-bright blue bar reads poorly against a dark app body; primary
-// blue stays reserved for buttons/links/active nav, where MUI auto-picks a
-// lighter shade with a readable contrastText for the dark palette.
 function buildTheme(mode) {
+  const shell = SHELL[mode];
   return createTheme({
     palette: {
       mode,
       primary: { main: "#1976d2" },
-      ...(mode === "light" && { background: { default: LIGHT_CHROME_BG } }),
+      background: { default: shell.chrome, paper: shell.paper },
+      shell,
+    },
+    typography: {
+      fontFamily: "'Space Grotesk', 'Helvetica', 'Arial', sans-serif",
     },
     components: {
       MuiAppBar: {
         styleOverrides: {
           root: ({ theme }) => ({
-            backgroundColor: theme.palette.mode === "dark" ? theme.palette.grey[900] : LIGHT_CHROME_BG,
-            color: theme.palette.mode === "dark" ? theme.palette.common.white : theme.palette.text.primary,
+            backgroundColor: theme.palette.shell.chrome,
+            color: theme.palette.text.primary,
           }),
         },
       },
-      MuiDrawer: {
+      // Flat bordered cards for regular content surfaces; menus/dialogs keep
+      // their higher-elevation shadows.
+      MuiPaper: {
         styleOverrides: {
-          paper: ({ theme }) => ({
-            backgroundColor: theme.palette.mode === "light" ? LIGHT_CHROME_BG : undefined,
+          root: { backgroundImage: "none" },
+          elevation1: ({ theme }) => ({
+            boxShadow: "none",
+            border: `1px solid ${theme.palette.shell.border}`,
+            borderRadius: 12,
           }),
         },
       },
