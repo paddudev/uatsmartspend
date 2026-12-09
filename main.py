@@ -849,7 +849,9 @@ def update_user(
     gender_fk: int | None = None,
     country_fk: int | None = None,
     pincode_fk: int | None = None,
-    profile_photo: str | None = Body(default=None),
+    # Swagger would otherwise pre-fill the body with "string", which fails base64 validation
+    # and blocks partial updates (e.g. password only) sent from /docs. An empty body means "unchanged".
+    profile_photo: str | None = Body(default=None, openapi_examples={"unchanged": {"summary": "Leave profile photo unchanged", "value": ""}}),
     credentials: EncryptedEnvelope | None = Body(default=None),
     db: Session = Depends(get_db),
 ):
@@ -873,7 +875,7 @@ def update_user(
         db_user.country_fk = resolve_optional_fk(country_fk, database_models.country, "country_fk", db)
     if pincode_fk is not None:
         db_user.pincode_fk = resolve_optional_fk(pincode_fk, database_models.pincode, "pincode_fk", db)
-    if profile_photo is not None:
+    if profile_photo:
         db_user.profile_photo = validate_flag(profile_photo)
     effective_usergroup_fk = usergroup_fk if usergroup_fk is not None else db_user.usergroup_fk
     db_user.usergroup_fk = resolve_usergroup_fk(effective_usergroup_fk, db)
