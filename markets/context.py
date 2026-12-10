@@ -45,7 +45,7 @@ def sector_returns(frames: dict[str, pd.DataFrame], sectors: dict[str, str]) -> 
     out = {}
     for sector, series in by_sector.items():
         if len(series) >= 2:
-            out[sector] = pd.concat(series, axis=1).sort_index().ffill(limit=3).mean(axis=1, skipna=True)
+            out[sector] = pd.concat(series, axis=1, sort=True).sort_index().ffill(limit=3).mean(axis=1, skipna=True)
     return out
 
 

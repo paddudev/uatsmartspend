@@ -56,3 +56,14 @@ TECHNICAL_WEIGHT = 0.75   # daily/weekly blend; the rest is fundamentals
 #   daily   BUY precision 28.4% (1.96x chance) -> 23.6% (1.62x): off
 #   weekly  worse on both sides: off
 CONTEXT_TIMEFRAMES: set[str] = {"hourly"}
+
+# A strong (trade-ready) cut-off must reach this out-of-sample precision, as well as beating
+# chance by EDGE_MULTIPLE (markets/model.py). Set from the daily BUY classifier's 28%.
+STRONG_MIN_PRECISION = 0.28
+
+# Timeframes whose cards may also use the expected-move regressor: the classifier and regressor
+# must agree on direction, the target must lie within the predicted move, and strong cards need
+# a minimum predicted move. Training back-tests both rules against the same precision bar every
+# run and keeps the regressor only if it gives at least as many qualifying calls (see
+# model._side_keeps); the result is recorded in market_model_runs ("regressor_enabled").
+EXPECTED_MOVE_TIMEFRAMES: set[str] = {"hourly", "daily", "weekly"}

@@ -48,6 +48,8 @@ def _signal(sig, inst, detail: bool = False) -> dict:
         "model": (sig.technicals or {}).get("model"),
         "backtest_precision": (sig.technicals or {}).get("backtest_precision"),
         "backtest_calls": (sig.technicals or {}).get("backtest_calls"),
+        "expected_move_atr": (sig.technicals or {}).get("expected_move_atr"),
+        "expected_move_price": _expected_move_price(sig.technicals or {}),
         "threshold": (sig.technicals or {}).get("threshold"),
         "base_rate": (sig.technicals or {}).get("base_rate"),
         "bar_time": (sig.technicals or {}).get("bar_time"),
@@ -58,6 +60,11 @@ def _signal(sig, inst, detail: bool = False) -> dict:
     if detail:
         out["technicals"] = sig.technicals
     return out
+
+
+def _expected_move_price(tech: dict) -> float | None:
+    move, atr = tech.get("expected_move_atr"), tech.get("atr")
+    return round(move * atr, 2) if move is not None and atr else None
 
 
 @router.get("/signals")
@@ -81,6 +88,12 @@ def list_signals(
     if sector:
         q = q.filter(database_models.market_instruments.sector == sector)
     rows = q.order_by(database_models.market_signals.tier, database_models.market_signals.confidence.desc()).all()
+    # Within a tier, follow the scanner's ranking (expected move when the back-test supports it).
+    def rank(sig):
+        value = (sig.technicals or {}).get("rank")
+        return value if value is not None else sig.confidence
+
+    rows.sort(key=lambda row: (row[0].tier, -rank(row[0])))
     return [_signal(sig, inst) for sig, inst in rows]
 
 

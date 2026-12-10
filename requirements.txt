@@ -29,8 +29,7 @@ cryptography==51.0.1
 APScheduler==3.11.3
 feedparser==6.0.14
 joblib==1.6.0
-# pandas 3.x is blocked by Windows Application Control on the dev machine; 2.3.x loads.
-pandas==2.3.3
+pandas==3.1.2
 pyarrow==26.0.1
 pytest==9.2.0
 requests==2.34.2

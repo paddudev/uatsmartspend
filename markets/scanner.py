@@ -10,6 +10,14 @@ Confidence shown on the card:
                 fundamental score strongly against the trade (< FUNDAMENTAL_VETO) vetoes it
 A card also needs stop/target levels giving risk:reward >= MIN_RISK_REWARD.
 
+Expected move (when training kept the regressor for this timeframe):
+  - the classifier and the regressor must agree on direction, or there is no card
+  - the target stays at S/R / Fibonacci levels: the regressor predicts the average outcome of
+    similar setups (losers included), typically 0.1-0.6 ATR, so it can't serve as a price target
+  - a strong card also needs the predicted move to clear the side's back-tested move floor
+  - the watchlist is ranked by expected move if the back-test showed that ordering picks
+    winners at least as well as ranking by probability
+
 Tiers:
   strong     the technical probability reached the side's proven cut-off
   watchlist  the WATCHLIST_SIZE best remaining setups per side (model leaning that way, at
@@ -57,11 +65,13 @@ def _trade_levels(action: int, close: float, atr: float, levels: dict):
         candidates = [c for c in candidates if c < close] + [close - 3 * atr]
 
     risk = abs(close - stop)
-    for target in candidates:
-        rr = abs(target - close) / risk if risk else 0
-        if rr >= MIN_RISK_REWARD:
-            return round(close, 2), round(stop, 2), round(target, 2), round(rr, 2)
-    return None
+    if not risk:
+        return None
+    ok = [t for t in candidates if abs(t - close) / risk >= MIN_RISK_REWARD]
+    if not ok:
+        return None
+    target = ok[0]
+    return round(close, 2), round(stop, 2), round(target, 2), round(abs(target - close) / risk, 2)
 
 
 def _fundamental_reasons(fund) -> list[str]:
@@ -110,6 +120,7 @@ def scan(db: Session, timeframe: str, update: bool = True) -> dict:
         df = indicators.add_indicators(frame)
         feats, analysis = features_at(df, len(df) - 1, cfg["window"], contexts.get(ticker))
         probs = model.predict(bundle, feats) if bundle else model.rule_probabilities(analysis)
+        move = model.expected_move(bundle, feats)       # ATRs, signed; None without a kept regressor
         scanned += 1
 
         fund = funds.get(inst.id)
@@ -121,6 +132,8 @@ def scan(db: Session, timeframe: str, update: bool = True) -> dict:
             tech = probs.get(action, 0.0)
             if tech <= probs.get(-action, 0.0):
                 continue       # the model leans the other way
+            if move is not None and move * action <= 0:
+                continue       # the regressor expects a move the other way
             conf = tech
             if timeframe != "hourly" and f_score is not None:
                 f_side = f_score if action == 1 else 1 - f_score
@@ -130,6 +143,9 @@ def scan(db: Session, timeframe: str, update: bool = True) -> dict:
             if timeframe == "hourly" and action == 1 and fund and (fund.sentiment or 0) <= NEWS_VETO:
                 continue
             strong = thresholds.get(action) is not None and tech >= thresholds[action]
+            floor = (bundle or {}).get("min_moves", {}).get(action)
+            if strong and floor is not None and move * action <= floor:
+                strong = False
             if best is None or conf > best["conf"]:
                 best = {"action": action, "conf": conf, "tech": tech, "strong": strong}
         if best is None:
@@ -142,22 +158,28 @@ def scan(db: Session, timeframe: str, update: bool = True) -> dict:
         aligned = [p["name"] for p in analysis.patterns if p["direction"] == best["action"]]
         if not best["strong"] and not aligned:
             continue           # watchlist entries need at least one concrete supporting signal
-        candidates.append({**best, "inst": inst, "fund": fund, "f_score": f_score, "df": df,
+        candidates.append({**best, "move": move, "inst": inst, "fund": fund, "f_score": f_score, "df": df,
                            "analysis": analysis, "levels": levels, "aligned": aligned})
 
     # Strong: every setup past the proven cut-off. Watchlist: the best of the rest, per side.
     strong = [c for c in candidates if c["strong"]]
+    by_move = (bundle or {}).get("rank_by_expected_move") or {}
+
+    def rank(c):
+        if by_move.get(c["action"]) and c["move"] is not None:
+            return c["move"] * c["action"]
+        return c["conf"] + 0.01 * len(c["aligned"])
+
     watch = []
     for action in (1, -1):
-        rest = sorted((c for c in candidates if not c["strong"] and c["action"] == action),
-                      key=lambda c: c["conf"] + 0.01 * len(c["aligned"]), reverse=True)
+        rest = sorted((c for c in candidates if not c["strong"] and c["action"] == action), key=rank, reverse=True)
         watch.extend(rest[:WATCHLIST_SIZE])
 
     cards = []
     for c, tier in [(c, "strong") for c in strong] + [(c, "watchlist") for c in watch]:
         action, inst, fund, df, analysis = c["action"], c["inst"], c["fund"], c["df"], c["analysis"]
         entry, stop, target, rr = c["levels"]
-        stats = model.backtest_stats(bundle, action, c["tech"]) if bundle else None
+        stats = model.backtest_stats(bundle, action, c["tech"], c["move"]) if bundle else None
         last = df.iloc[-1]
         reasons = c["aligned"][:5] + (_fundamental_reasons(fund) if timeframe != "hourly" else [])
         if not c["aligned"]:
@@ -173,6 +195,9 @@ def scan(db: Session, timeframe: str, update: bool = True) -> dict:
                         "patterns": analysis.patterns, "levels": analysis.levels,
                         "model": "ml" if bundle else "rules",
                         "threshold": thresholds.get(action),
+                        "expected_move_atr": round(c["move"], 3) if c["move"] is not None else None,
+                        "rank": round(float(rank(c)), 4),
+                        "min_move": (bundle or {}).get("min_moves", {}).get(action),
                         "backtest_precision": (stats or {}).get("precision"),
                         "backtest_calls": (stats or {}).get("calls"),
                         "base_rate": bundle["base_rates"][action] if bundle else None},
