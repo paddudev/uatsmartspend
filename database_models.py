@@ -160,3 +160,68 @@ class pincode(Base):
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     pincode: Mapped[str] = mapped_column(String(6), nullable=False)
     district_fk: Mapped[int] = mapped_column(ForeignKey("district.id"), nullable=False)
+
+# --- Markets module: trade suggestions for NSE stocks and MCX commodities ---
+
+class market_instruments(Base):
+    __tablename__ = "market_instruments"
+    id = Column(Integer, primary_key=True, index=True)
+    symbol = Column(String, nullable=False, unique=True, index=True)
+    name = Column(String, nullable=False)
+    exchange = Column(String, nullable=False)            # NSE | MCX
+    yahoo_ticker = Column(String, nullable=False)
+    asset_type = Column(String, nullable=False)          # stock | commodity
+    sector = Column(String, nullable=True)
+    is_fno = Column(Integer, nullable=False, default=0, server_default="0")
+    is_active = Column(Integer, nullable=False, default=1, server_default="1")
+
+class market_signals(Base):
+    __tablename__ = "market_signals"
+    id = Column(Integer, primary_key=True, index=True)
+    instrument_fk = Column(Integer, ForeignKey("market_instruments.id"), nullable=False, index=True)
+    timeframe = Column(String, nullable=False, index=True)   # hourly | daily | weekly
+    action = Column(String, nullable=False)                  # BUY | SHORT
+    tier = Column(String, nullable=False, default="strong", server_default="strong")  # strong | watchlist
+    confidence = Column(Float, nullable=False)
+    technical_score = Column(Float, nullable=True)
+    fundamental_score = Column(Float, nullable=True)
+    entry = Column(Float, nullable=False)
+    stop_loss = Column(Float, nullable=False)
+    target = Column(Float, nullable=False)
+    risk_reward = Column(Float, nullable=False)
+    via_futures = Column(Integer, nullable=False, default=0, server_default="0")
+    reasons = Column(JSONB, nullable=True)
+    technicals = Column(JSONB, nullable=True)
+    fundamentals = Column(JSONB, nullable=True)
+    generated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    valid_until = Column(DateTime(timezone=True), nullable=False)
+    is_stale = Column(Integer, nullable=False, default=0, server_default="0")
+
+class market_fundamentals(Base):
+    __tablename__ = "market_fundamentals"
+    id = Column(Integer, primary_key=True, index=True)
+    instrument_fk = Column(Integer, ForeignKey("market_instruments.id"), nullable=False, unique=True)
+    score = Column(Float, nullable=True)
+    sentiment = Column(Float, nullable=True)
+    metrics = Column(JSONB, nullable=True)
+    news = Column(JSONB, nullable=True)
+    updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+class market_model_runs(Base):
+    __tablename__ = "market_model_runs"
+    id = Column(Integer, primary_key=True, index=True)
+    timeframe = Column(String, nullable=False)
+    trained_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    metrics = Column(JSONB, nullable=True)
+    model_path = Column(String, nullable=True)
+
+class market_jobs(Base):
+    """Log of worker runs, also used as the queue for on-demand refresh requests."""
+    __tablename__ = "market_jobs"
+    id = Column(Integer, primary_key=True, index=True)
+    job = Column(String, nullable=False)                 # scan_hourly | scan_daily | scan_weekly | fundamentals | train | universe
+    status = Column(String, nullable=False)              # requested | running | done | failed
+    requested_by = Column(Integer, nullable=True)
+    detail = Column(JSONB, nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    finished_at = Column(DateTime(timezone=True), nullable=True)

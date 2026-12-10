@@ -50,6 +50,8 @@ import Pincodes from "./pages/Pincodes";
 import PincodeCreate from "./pages/PincodeCreate";
 import PincodeView from "./pages/PincodeView";
 import PincodeEdit from "./pages/PincodeEdit";
+import MarketSignals from "./pages/MarketSignals";
+import MarketSignalView from "./pages/MarketSignalView";
 
 function AppIndex() {
   const { user } = useAuth();
@@ -161,6 +163,11 @@ export default function App() {
             <Route path="geography/pincode/new" element={<PincodeCreate />} />
             <Route path="geography/pincode/:pincodeId" element={<PincodeView />} />
             <Route path="geography/pincode/:pincodeId/edit" element={<PincodeEdit />} />
+          </Route>
+
+          <Route element={<RequireCapability capability="get_market_signals" />}>
+            <Route path="markets/signals" element={<MarketSignals />} />
+            <Route path="markets/signals/:signalId" element={<MarketSignalView />} />
           </Route>
         </Route>
       </Route>

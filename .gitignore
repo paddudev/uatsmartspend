@@ -4,3 +4,5 @@ __pycache__/
 .env
 tools/
 keys/
+data/market_cache/
+models/

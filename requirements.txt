@@ -25,3 +25,15 @@ typing-inspection==0.4.4
 typing_extensions==4.16.0
 uvicorn==0.37.0
 cryptography==51.0.1
+# markets module
+APScheduler==3.11.3
+feedparser==6.0.14
+joblib==1.6.0
+# pandas 3.x is blocked by Windows Application Control on the dev machine; 2.3.x loads.
+pandas==2.3.3
+pyarrow==26.0.1
+pytest==9.2.0
+requests==2.34.2
+scipy==1.18.1
+vaderSentiment==3.3.2
+yfinance==1.8.0

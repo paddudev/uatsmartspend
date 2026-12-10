@@ -14,6 +14,8 @@ import FlagIcon from "@mui/icons-material/Flag";
 import MapIcon from "@mui/icons-material/Map";
 import LocationCityIcon from "@mui/icons-material/LocationCity";
 import MarkunreadMailboxIcon from "@mui/icons-material/MarkunreadMailbox";
+import ShowChartIcon from "@mui/icons-material/ShowChart";
+import CandlestickChartIcon from "@mui/icons-material/CandlestickChart";
 
 // Each leaf's `capability` must match a capabilitymaster.name the user's
 // usergroup can be granted (e.g. "get_user"). A leaf with no `capability`
@@ -45,6 +47,13 @@ export const navItems = [
     children: [
       { label: "Transactions", to: "/app/transaction", icon: <ReceiptLongIcon />, capability: "get_transactions" },
       { label: "Upload Bill", to: "/app/transaction/bill-upload", icon: <UploadFileIcon />, capability: "post_bill" },
+    ],
+  },
+  {
+    label: "Markets",
+    icon: <ShowChartIcon />,
+    children: [
+      { label: "Trade Signals", to: "/app/markets/signals", icon: <CandlestickChartIcon />, capability: "get_market_signals" },
     ],
   },
   {

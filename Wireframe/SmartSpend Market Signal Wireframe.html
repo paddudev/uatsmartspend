@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartSpend — Market Signal wireframe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: oklch(0.925 0.01 255); color: oklch(0.24 0.02 255); font-family: 'Space Grotesk', Helvetica, sans-serif; }
+  button, select, input { font: inherit; color: inherit; }
+  button { background: none; border: 0; cursor: pointer; }
+  a { color: oklch(0.38 0.02 255); text-decoration: none; }
+  a:hover { color: oklch(0.45 0.13 250); }
+  .nav-btn:hover { background: oklch(0.89 0.012 255); }
+  .field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: oklch(0.4 0.01 255); }
+  .field select, .field input { height: 38px; box-sizing: border-box; border: 1px solid oklch(0.84 0.01 255); border-radius: 8px; background: white; padding: 0 10px; font-size: 14px; font-weight: 400; color: oklch(0.24 0.02 255); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .range { position: relative; height: 38px; }
+  .range .track { position: absolute; left: 9px; right: 9px; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: oklch(0.88 0.01 255); }
+  .range .fill { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: oklch(0.5 0.15 250); }
+  .field .range input { position: absolute; left: 0; right: 0; top: 50%; width: 100%; height: 18px; margin: -9px 0 0; padding: 0; border: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+  .field .range input::-webkit-slider-runnable-track { background: none; border: 0; }
+  .field .range input::-moz-range-track { background: none; border: 0; }
+  .field .range input::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: white; border: 2px solid oklch(0.5 0.15 250); box-shadow: 0 1px 2px oklch(0.24 0.02 255 / 0.2); cursor: pointer; }
+  .field .range input::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; border-radius: 50%; background: white; border: 2px solid oklch(0.5 0.15 250); cursor: pointer; }
+  .field .range input:focus-visible::-webkit-slider-thumb { outline: 2px solid oklch(0.5 0.15 250); outline-offset: 2px; }
+  .btn-primary, .btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 42px; padding: 0 20px; box-sizing: border-box; border-radius: 6px; font-size: 14px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+  .btn-primary { background: #1976d2; color: white; border: 1px solid #1976d2; box-shadow: 0 1px 3px oklch(0.24 0.02 255 / 0.25); }
+  .btn-primary:hover { background: #1565c0; border-color: #1565c0; }
+  .btn-primary:disabled { background: #6a9fd8; border-color: #6a9fd8; cursor: progress; }
+  .btn-secondary { background: white; color: #1565c0; border: 1px solid #7fb0e6; }
+  .btn-secondary:hover { background: #eef5fd; border-color: #1976d2; }
+  .note { font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500; background: oklch(0.24 0.02 255); color: white; padding: 3px 7px; border-radius: 5px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<template id="tpl">
+<!-- Connected shell: navbar, sidebar and footer share one surface around the content canvas -->
+<div style="display: flex; flex-direction: column; min-height: 100vh; background: oklch(0.925 0.01 255);">
+
+  <!-- NAVBAR -->
+  <header style="display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; padding: 0 20px 0 24px; flex: none;">
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <div style="width: 30px; height: 30px; border-radius: 50%; background: oklch(0.55 0.15 250); position: relative; overflow: hidden; flex: none;" aria-hidden="true">
+        <div style="position: absolute; inset: 0; background: oklch(0.78 0.16 165); clip-path: polygon(50% 50%, 100% 0, 100% 100%);"></div>
+        <div style="position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: white;"></div>
+      </div>
+      <span style="font-family: 'Sora', sans-serif; font-size: 19px; font-weight: 700; letter-spacing: -0.03em;"><span>Smart</span><span style="color: oklch(0.5 0.15 250);">Spend</span></span>
+    </div>
+    <label style="flex: 0 1 520px; min-width: 180px; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px 0 14px; box-sizing: border-box; border-radius: 10px; background: white; border: 1px solid oklch(0.86 0.01 255);">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="oklch(0.45 0.01 255)" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="oklch(0.45 0.01 255)" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span class="sr">Search</span>
+      <input type="search" placeholder="Search transactions, accounts, reports…" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 14px;">
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: oklch(0.42 0.01 255); border: 1px solid oklch(0.86 0.01 255); border-radius: 5px; padding: 2px 6px; flex: none;">Ctrl K</span>
+    </label>
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="oklch(0.4 0.01 255)" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="oklch(0.4 0.01 255)" stroke-width="2" stroke-linecap="round"/></svg>
+        <button type="button" aria-label="Toggle dark mode" style="width: 40px; height: 22px; border-radius: 11px; background: oklch(0.8 0.01 255); position: relative; padding: 0;">
+          <span style="position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: white;"></span>
+        </button>
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="oklch(0.4 0.01 255)"/></svg>
+      </div>
+      <button type="button" aria-label="Account menu" style="width: 36px; height: 36px; border-radius: 50%; background: oklch(0.82 0.012 255); border: 2px solid white; padding: 0; display: flex; align-items: center; justify-content: center;">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" fill="oklch(0.55 0.01 255)"/><path d="M4 21c1-4.5 4.5-6 8-6s7 1.5 8 6" fill="oklch(0.55 0.01 255)"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0;">
+
+    <!-- SIDEBAR -->
+    <nav aria-label="Main" style="width: {{ sideW }}; flex: none; padding: 14px 12px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px;">
+      <sc-for list="{{ navItems }}" as="item" hint-placeholder-count="7">
+        <button type="button" class="nav-btn" aria-label="{{ item.label }}" style="{{ item.style }}">
+          <span style="width: 20px; height: 20px; flex: none; display: flex; align-items: center; justify-content: center;">
+            <span style="width: 18px; height: 18px; border-radius: 5px; background: {{ item.iconColor }};"></span>
+          </span>
+          <sc-if value="{{ expanded }}" hint-placeholder-val="{{ true }}">
+            <span style="flex: 1; text-align: left; font-size: 15px;">{{ item.label }}</span>
+            <sc-if value="{{ item.hasMenu }}" hint-placeholder-val="{{ true }}">
+              <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="oklch(0.4 0.01 255)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </sc-if>
+          </sc-if>
+        </button>
+      </sc-for>
+      <div style="margin-top: 8px; padding: 10px 4px 0; border-top: 1px solid oklch(0.88 0.01 255); display: flex; justify-content: {{ toggleAlign }};">
+        <button type="button" onClick="{{ toggleSide }}" aria-label="{{ toggleLabel }}" class="nav-btn" style="width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+          <sc-if value="{{ expanded }}" hint-placeholder-val="{{ true }}">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="oklch(0.35 0.01 255)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </sc-if>
+          <sc-if value="{{ collapsed }}" hint-placeholder-val="{{ false }}">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="oklch(0.35 0.01 255)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </sc-if>
+        </button>
+      </div>
+    </nav>
+
+    <!-- CONTENT CANVAS -->
+    <main style="flex: 999 1 560px; min-width: 0; background: oklch(0.985 0.003 255); border-radius: 20px; margin: 0 12px 0 0; padding: 28px 32px 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 1px 2px oklch(0.24 0.02 255 / 0.06);">
+
+      <!-- Title + re-run (right corner) -->
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;">
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <h1 style="margin: 0; font-size: 32px; font-weight: 500; letter-spacing: -0.02em;">Market Signal</h1>
+          <span style="font-size: 14px; color: oklch(0.42 0.01 255);">Model-ranked buy and short-sell setups for NSE stocks and MCX commodities</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <sc-if value="{{ showNotes }}" hint-placeholder-val="{{ true }}"><span class="note">① RE-RUN</span></sc-if>
+          <button type="button" class="btn-primary" onClick="{{ rerun }}" disabled="{{ running }}">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>{{ rerunLabel }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div style="display: flex; align-items: flex-end; gap: 12px; border-bottom: 1px solid oklch(0.88 0.01 255);">
+        <div style="display: flex; gap: 4px;">
+          <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+            <button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.pressed }}" style="{{ t.style }}">{{ t.label }}</button>
+          </sc-for>
+        </div>
+        <sc-if value="{{ showNotes }}" hint-placeholder-val="{{ true }}"><span class="note" style="margin-bottom: 10px;">② TABS</span></sc-if>
+      </div>
+
+      <!-- Scan / model status -->
+      <div style="display: flex; gap: 12px; align-items: flex-start; padding: 14px 18px; border-radius: 10px; background: oklch(0.955 0.02 240); color: oklch(0.32 0.06 245); font-size: 14px; line-height: 1.6;">
+        <svg width="18" height="18" viewBox="0 0 24 24" style="flex: none; margin-top: 3px;" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <div style="flex: 1; display: flex; flex-direction: column;">
+          <p style="margin: 0;"><strong style="font-weight: 600;">{{ status.scan }}</strong> · {{ status.trained }}</p>
+          <p style="margin: 0;">{{ status.backtest }}</p>
+        </div>
+        <sc-if value="{{ showNotes }}" hint-placeholder-val="{{ true }}"><span class="note">③ SCAN STATUS</span></sc-if>
+      </div>
+
+      <!-- Filters -->
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; padding: 16px 18px; background: white; border: 1px solid oklch(0.9 0.008 255); border-radius: 12px;">
+        <label class="field" style="flex: 1 1 140px;">Transaction
+          <select value="{{ txn }}" onChange="{{ setTxn }}">
+            <option value="all">All</option><option value="BUY">Buy</option><option value="SHORT">Short</option>
+          </select>
+        </label>
+        <label class="field" style="flex: 1 1 140px;">Asset type
+          <select value="{{ asset }}" onChange="{{ setAsset }}">
+            <option value="all">All</option><option value="Stock">Stock</option><option value="Commodity">Commodity</option>
+          </select>
+        </label>
+        <label class="field" style="flex: 1 1 160px;">Sector
+          <select value="{{ sector }}" onChange="{{ setSector }}">
+            <option value="all">All sectors</option><option>Auto</option><option>Banking</option><option>IT</option><option>Pharma</option><option>Metals</option><option>Energy</option><option>Telecom</option><option>Precious metals</option>
+          </select>
+        </label>
+        <fieldset class="field" style="flex: 1 1 220px; border: 0; margin: 0; padding: 0; min-width: 0;">
+          <legend style="padding: 0 0 6px; width: 100%; display: flex; justify-content: space-between;"><span>Confidence range</span><span style="font-family: 'IBM Plex Mono', monospace; color: oklch(0.3 0.1 255);">{{ confText }}</span></legend>
+          <div class="range">
+            <div class="track"><div class="fill" style="left: {{ fillLeft }}; width: {{ fillWidth }};"></div></div>
+            <label><span class="sr">Minimum confidence</span><input type="range" min="0" max="100" step="5" value="{{ confMin }}" onChange="{{ setMin }}"></label>
+            <label><span class="sr">Maximum confidence</span><input type="range" min="0" max="100" step="5" value="{{ confMax }}" onChange="{{ setMax }}"></label>
+          </div>
+        </fieldset>
+        <label class="field" style="flex: 2 1 220px;">Search signal
+          <input type="search" placeholder="Name or ticker, e.g. TATAMOTORS" value="{{ query }}" onChange="{{ setQuery }}">
+        </label>
+        <sc-if value="{{ showNotes }}" hint-placeholder-val="{{ true }}"><span class="note" style="margin-bottom: 10px;">④ FILTERS</span></sc-if>
+      </div>
+
+      <!-- Two parts: Strong signals (one row of 5), then Watchlist -->
+      <div style="display: flex; flex-direction: column; gap: 28px;">
+        <sc-for list="{{ sections }}" as="sec" hint-placeholder-count="2">
+          <section style="min-width: 0; display: flex; flex-direction: column; gap: 14px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="width: 10px; height: 10px; border-radius: 50%; background: {{ sec.dot }};" aria-hidden="true"></span>
+              <h2 style="margin: 0; font-size: 20px; font-weight: 600;">{{ sec.title }}</h2>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: oklch(0.93 0.008 255); padding: 2px 8px; border-radius: 999px;">{{ sec.count }}</span>
+              <span style="font-size: 13px; color: oklch(0.42 0.01 255);">{{ sec.hint }}</span>
+              <sc-if value="{{ showNotes }}" hint-placeholder-val="{{ true }}"><span class="note" style="margin-left: auto;">{{ sec.note }}</span></sc-if>
+            </div>
+
+            <sc-if value="{{ sec.empty }}" hint-placeholder-val="{{ false }}">
+              <div style="padding: 28px; text-align: center; border: 1px dashed oklch(0.82 0.01 255); border-radius: 12px; font-size: 14px; color: oklch(0.42 0.01 255);">No signals match these filters.</div>
+            </sc-if>
+
+            <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; align-items: start;">
+            <sc-for list="{{ sec.items }}" as="s" hint-placeholder-count="5">
+              <article style="background: white; border: 1px solid oklch(0.9 0.008 255); border-left: 4px solid {{ s.accent }}; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; color: white; background: {{ s.badgeBg }}; padding: 3px 8px; border-radius: 5px;">{{ s.side }}</span>
+                  <span style="display: flex; align-items: center; gap: 6px;" title="Model score">
+                    <span style="width: 40px; height: 4px; border-radius: 2px; background: oklch(0.92 0.006 255); overflow: hidden;" aria-hidden="true"><span style="display: block; height: 100%; width: {{ s.scoreW }}; background: {{ s.accent }};"></span></span>
+                    <span style="font-size: 15px; font-weight: 700;"><span class="sr">Model score </span>{{ s.scoreText }}</span>
+                  </span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0;">
+                  <span style="font-size: 15px; font-weight: 600; line-height: 1.25;">{{ s.name }}</span>
+                  <span style="font-size: 12px; color: oklch(0.42 0.01 255);"><span style="font-family: 'IBM Plex Mono', monospace;">{{ s.ticker }}</span> · {{ s.asset }} · {{ s.sector }}</span>
+                </div>
+
+                <dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 6px; padding: 10px; background: oklch(0.975 0.004 255); border-radius: 8px;">
+                  <div><dt style="font-size: 11px; color: oklch(0.42 0.01 255);">Entry</dt><dd style="margin: 2px 0 0; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500;">{{ s.entryText }}</dd></div>
+                  <div><dt style="font-size: 11px; color: oklch(0.42 0.01 255);">Stop loss</dt><dd style="margin: 2px 0 0; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500;">{{ s.slText }}</dd></div>
+                  <div><dt style="font-size: 11px; color: oklch(0.42 0.01 255);">Target</dt><dd style="margin: 2px 0 0; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500;">{{ s.targetText }}</dd></div>
+                  <div><dt style="font-size: 11px; color: oklch(0.42 0.01 255);">Risk : reward</dt><dd style="margin: 2px 0 0; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500;">{{ s.rr }}</dd></div>
+                </dl>
+
+                <button type="button" onClick="{{ s.toggle }}" aria-expanded="{{ s.openAttr }}" style="align-self: flex-start; display: flex; align-items: center; gap: 4px; padding: 4px 0; font-size: 13px; font-weight: 600; color: oklch(0.42 0.14 250);">{{ s.moreLabel }}</button>
+                <sc-if value="{{ s.open }}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 2px;">
+                  <div style="display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.5;">
+                    <span style="font-weight: 600;">Back-test</span>
+                    <span style="color: oklch(0.36 0.01 255);">{{ s.backtest }}</span>
+                  </div>
+
+                  <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <span style="font-size: 13px; font-weight: 600;">Technical analysis</span>
+                    <ul style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: oklch(0.32 0.01 255);">
+                      <sc-for list="{{ s.tech }}" as="b" hint-placeholder-count="3">
+                        <li>{{ b.text }}</li>
+                      </sc-for>
+                    </ul>
+                  </div>
+                  </div>
+                </sc-if>
+
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; padding-top: 10px; border-top: 1px solid oklch(0.93 0.006 255); font-size: 12px; color: oklch(0.42 0.01 255);">
+                  <span>Generated {{ s.generated }}</span>
+                  <sc-if value="{{ s.watchOnly }}" hint-placeholder-val="{{ false }}"><span style="font-family: 'IBM Plex Mono', monospace;">watch only · no trade</span></sc-if>
+                </div>
+              </article>
+            </sc-for>
+            </div>
+            <sc-if value="{{ sec.hasMore }}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="btn-secondary" onClick="{{ sec.toggleAll }}" aria-expanded="{{ sec.allAttr }}" style="align-self: center;">{{ sec.allLabel }}</button>
+            </sc-if>
+          </section>
+        </sc-for>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- FOOTER -->
+  <footer style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; min-height: 52px; padding: 10px 24px; box-sizing: border-box; flex: none; font-size: 13px; color: oklch(0.4 0.01 255);">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <div style="width: 16px; height: 16px; border-radius: 50%; background: oklch(0.55 0.15 250); position: relative; overflow: hidden;" aria-hidden="true">
+        <div style="position: absolute; inset: 0; background: oklch(0.78 0.16 165); clip-path: polygon(50% 50%, 100% 0, 100% 100%);"></div>
+      </div>
+      <span>© 2026 SmartSpend · Signals are model output, not investment advice</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 20px;">
+      <a href="#">Help</a><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Contact</a>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px;">
+      <span style="width: 8px; height: 8px; border-radius: 50%; background: oklch(0.6 0.14 160);" aria-hidden="true"></span>
+      <span>Synced · v1.0</span>
+    </div>
+  </footer>
+
+</div>
+</template>
+<script>
+
+(function () {
+  var HOLE = /\{\{\s*([\w.$]+)\s*\}\}/g, WHOLE = /^\s*\{\{\s*([\w.$]+)\s*\}\}\s*$/;
+  function look(scope, path) {
+    if (path === 'true') return true; if (path === 'false') return false;
+    var parts = path.split('.'), v = scope[parts[0]];
+    for (var i = 1; i < parts.length && v != null; i++) v = v[parts[i]];
+    return v;
+  }
+  function interp(str, scope) { return str.replace(HOLE, function (_, p) { var v = look(scope, p); return v == null ? '' : String(v); }); }
+
+  var handlers, hid;
+  function evName(attr, tag) {
+    var n = attr.slice(2).toLowerCase();
+    if (n === 'change' && tag === 'INPUT') return 'input';
+    return n;
+  }
+  function renderNodes(node, scope, outArr) {
+    if (node.nodeType === 3) { outArr.push(document.createTextNode(interp(node.nodeValue, scope))); return; }
+    if (node.nodeType !== 1) return;
+    var tag = node.tagName.toLowerCase();
+    if (tag === 'sc-if') {
+      if (look(scope, WHOLE.exec(node.getAttribute('value'))[1])) node.childNodes.forEach(function (c) { renderNodes(c, scope, outArr); });
+      return;
+    }
+    if (tag === 'sc-for') {
+      var list = look(scope, WHOLE.exec(node.getAttribute('list'))[1]) || [], as = node.getAttribute('as');
+      list.forEach(function (item, i) {
+        var sc = Object.create(scope); sc[as] = item; sc.$index = i;
+        node.childNodes.forEach(function (c) { renderNodes(c, sc, outArr); });
+      });
+      return;
+    }
+    var el = node.namespaceURI && node.namespaceURI !== 'http://www.w3.org/1999/xhtml' ? document.createElementNS(node.namespaceURI, node.localName) : document.createElement(tag);
+    Array.prototype.forEach.call(node.attributes, function (a) {
+      var name = a.name, val = a.value, m = WHOLE.exec(val);
+      if (name.indexOf('hint-') === 0) return;
+      if (m) {
+        var v = look(scope, m[1]);
+        if (/^on[a-z]/i.test(name)) { var id = 'h' + (hid++); handlers[id] = v; el.setAttribute('data-on-' + evName(name, node.tagName), id); return; }
+        if (name === 'value') { el.setAttribute('data-value', v == null ? '' : String(v)); return; }
+        if (v === false || v == null) return;
+        el.setAttribute(name, v === true ? '' : String(v));
+      } else {
+        if (name === 'value' && (tag === 'input' || tag === 'select')) { el.setAttribute('data-value', interp(val, scope)); return; }
+        el.setAttribute(name, interp(val, scope));
+      }
+    });
+    node.childNodes.forEach(function (c) { var kids = []; renderNodes(c, scope, kids); kids.forEach(function (k) { el.appendChild(k); }); });
+    if (tag === 'select' && el.hasAttribute('data-value')) el.value = el.getAttribute('data-value');
+    outArr.push(el);
+  }
+  function syncValue(el) {
+    if (el.hasAttribute && el.hasAttribute('data-value')) { var v = el.getAttribute('data-value'); if (el.value !== v) el.value = v; }
+  }
+  function morph(oldN, newN) {
+    if (oldN.nodeType !== newN.nodeType || oldN.nodeName !== newN.nodeName) { oldN.parentNode.replaceChild(newN, oldN); syncValue(newN); return; }
+    if (oldN.nodeType === 3) { if (oldN.nodeValue !== newN.nodeValue) oldN.nodeValue = newN.nodeValue; return; }
+    for (var i = oldN.attributes.length - 1; i >= 0; i--) { var n = oldN.attributes[i].name; if (!newN.hasAttribute(n)) oldN.removeAttribute(n); }
+    Array.prototype.forEach.call(newN.attributes, function (a) { if (oldN.getAttribute(a.name) !== a.value) oldN.setAttribute(a.name, a.value); });
+    morphChildren(oldN, newN);
+    syncValue(oldN);
+  }
+  function morphChildren(oldP, newP) {
+    var o = Array.prototype.slice.call(oldP.childNodes), n = Array.prototype.slice.call(newP.childNodes);
+    for (var i = 0; i < n.length; i++) { if (i < o.length) morph(o[i], n[i]); else { oldP.appendChild(n[i]); syncValue(n[i]); n[i].querySelectorAll && n[i].querySelectorAll('[data-value]').forEach(syncValue); } }
+    for (var j = o.length - 1; j >= n.length; j--) oldP.removeChild(o[j]);
+  }
+
+  var app = document.getElementById('app'), tpl = document.getElementById('tpl').content, comp;
+  window.DCLogic = function DCLogic(props) { this.props = props || {}; this.state = {}; };
+  DCLogic.prototype.setState = function (o) {
+    var patch = typeof o === 'function' ? o(this.state, this.props) : o;
+    this.state = Object.assign({}, this.state, patch); render();
+  };
+  DCLogic.prototype.forceUpdate = function () { render(); };
+  function render() {
+    handlers = {}; hid = 0;
+    var scope = comp.renderVals(), frag = document.createElement('div'), kids = [];
+    tpl.childNodes.forEach(function (c) { renderNodes(c, scope, kids); });
+    kids.forEach(function (k) { frag.appendChild(k); });
+    if (!app.firstChild) { while (frag.firstChild) app.appendChild(frag.firstChild); app.querySelectorAll('[data-value]').forEach(syncValue); }
+    else morphChildren(app, frag);
+  }
+  ['click', 'input', 'change'].forEach(function (type) {
+    app.addEventListener(type, function (e) {
+      var t = e.target.closest('[data-on-' + type + ']');
+      if (t && app.contains(t)) { var f = handlers[t.getAttribute('data-on-' + type)]; if (typeof f === 'function') f(e); }
+    });
+  });
+  // Press N (outside a text field) to show or hide the wireframe annotation labels
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'n' || e.key === 'N') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { comp.props.showNotes = !(comp.props.showNotes ?? true); render(); }
+  });
+
+  class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { collapsed: false, tab: 'daily', running: false, txn: 'all', asset: 'all', sector: 'all', confMin: 50, confMax: 100, query: '', open: {}, showAll: {} };
+  }
+  componentWillUnmount() { clearTimeout(this.timer); }
+  data() {
+    const t = (a, b, c) => [{ text: a }, { text: b }, { text: c }];
+    const m = (group, side, name, ticker, asset, sector, score, entry, sl, target, generated, backtest, tech) => ({ group, side, name, ticker, asset, sector, score, entry, sl, target, generated, backtest, tech });
+    return {
+      hourly: {
+        status: {
+          scan: 'Last hourly scan: 10 Dec 2026, 11:00 am (done)',
+          trained: 'Model trained 10 Dec 2026, 9:05 am',
+          backtest: 'Hourly model back-test · BUY calls hit target 22% of the time vs 14% by chance (1,212 test calls) · SHORT: hit target 19% vs 13% by chance (904 test calls)'
+        },
+        items: [
+          { group: 'strong', side: 'BUY', name: 'Reliance Industries', ticker: 'RELIANCE', asset: 'Stock', sector: 'Energy', score: 79, entry: 1284.5, sl: 1271, target: 1312, generated: '10 Dec 2026, 11:02 am', backtest: 'Similar hourly setups: 96 calls, target hit 27%, median time to target 5 hours', tech: t('Bullish flag breakout on the 1-hour chart', 'VWAP reclaimed with rising volume', 'RSI(14) 58 and rising, room before overbought') },
+          { group: 'strong', side: 'SHORT', name: 'Crude Oil (MCX, Jan)', ticker: 'CRUDEOIL', asset: 'Commodity', sector: 'Energy', score: 74, entry: 6215, sl: 6262, target: 6120, generated: '10 Dec 2026, 11:02 am', backtest: 'Similar hourly setups: 58 calls, target hit 24%, median time to target 7 hours', tech: t('Lower high under 6,260 resistance', 'MACD crossed below signal line', 'Price below 20-period EMA') },
+          { group: 'strong', side: 'BUY', name: 'HDFC Bank', ticker: 'HDFCBANK', asset: 'Stock', sector: 'Banking', score: 71, entry: 1716, sl: 1704, target: 1740, generated: '10 Dec 2026, 11:02 am', backtest: 'Similar hourly setups: 72 calls, target hit 25%, median time to target 6 hours', tech: t('Higher low above the morning range', 'Volume 1.4× the hourly average', 'Bank Nifty turning up with it') },
+          { group: 'strong', side: 'BUY', name: 'Gold (MCX, Feb)', ticker: 'GOLD', asset: 'Commodity', sector: 'Precious metals', score: 69, entry: 76480, sl: 76250, target: 76950, generated: '10 Dec 2026, 11:02 am', backtest: 'Similar hourly setups: 64 calls, target hit 23%, median time to target 8 hours', tech: t('Holding above the 50-period EMA', 'Tight consolidation after a push higher', 'Dollar index softening') },
+          { group: 'strong', side: 'BUY', name: 'Bharti Airtel', ticker: 'BHARTIARTL', asset: 'Stock', sector: 'Telecom', score: 67, entry: 1648, sl: 1636, target: 1672, generated: '10 Dec 2026, 11:02 am', backtest: 'Similar hourly setups: 52 calls, target hit 22%, median time to target 6 hours', tech: t('Opening-range breakout held', 'RSI(14) 60 on the 1-hour chart', 'Above VWAP all session') },
+          { group: 'watch', side: 'BUY', name: 'Infosys', ticker: 'INFY', asset: 'Stock', sector: 'IT', score: 63, entry: 1868, sl: 1851, target: 1902, generated: '10 Dec 2026, 11:02 am', backtest: 'Similar hourly setups: 41 calls, target hit 17%, below the strong-signal bar', tech: t('Coiling inside a tight 1-hour range', 'Volume drying up ahead of a move', 'Needs a close above 1,875 to confirm') },
+          { group: 'watch', side: 'SHORT', name: 'Tata Steel', ticker: 'TATASTEEL', asset: 'Stock', sector: 'Metals', score: 57, entry: 148.2, sl: 150.1, target: 144.4, generated: '10 Dec 2026, 11:02 am', backtest: 'Similar hourly setups: 33 calls, target hit 15%, close to chance', tech: t('Rejected at the day’s high', 'RSI divergence on the 1-hour chart', 'Weak sector breadth') },
+          m('strong', 'BUY', 'ICICI Bank', 'ICICIBANK', 'Stock', 'Banking', 65, 1318, 1308, 1338, '10 Dec 2026, 11:02 am', 'Similar hourly setups: 61 calls, target hit 21%, median time to target 6 hours', t('Bull flag on the 1-hour chart', 'Above VWAP since the open', 'Bank Nifty breadth positive')),
+          m('strong', 'SHORT', 'Natural Gas (MCX, Jan)', 'NATURALGAS', 'Commodity', 'Energy', 63, 284.5, 288.2, 277.1, '10 Dec 2026, 11:02 am', 'Similar hourly setups: 47 calls, target hit 20%, median time to target 9 hours', t('Failed retest of 288 resistance', 'Lower highs through the session', 'RSI(14) slipping below 45')),
+          m('watch', 'BUY', 'Wipro', 'WIPRO', 'Stock', 'IT', 56, 298.4, 295.6, 304.2, '10 Dec 2026, 11:02 am', 'Similar hourly setups: 28 calls, target hit 15%, close to chance', t('Testing the day’s high', 'Volume only average', 'Needs a close above 300')),
+          m('watch', 'SHORT', 'Bajaj Finance', 'BAJFINANCE', 'Stock', 'Banking', 55, 7120, 7185, 6990, '10 Dec 2026, 11:02 am', 'Similar hourly setups: 24 calls, target hit 14%, close to chance', t('Lower high under 7,180', 'MACD flattening', 'Sector mixed')),
+          m('watch', 'BUY', 'Copper (MCX, Dec)', 'COPPER', 'Commodity', 'Metals', 54, 842.5, 836.0, 855.5, '10 Dec 2026, 11:02 am', 'Similar hourly setups: 31 calls, target hit 16%, below the strong-signal bar', t('Range-bound since the open', 'Support at 836 holding', 'Waiting for LME cues')),
+          m('watch', 'BUY', 'Cipla', 'CIPLA', 'Stock', 'Pharma', 52, 1486, 1474, 1510, '10 Dec 2026, 11:02 am', 'Similar hourly setups: 19 calls, too few to confirm an edge', t('Inside bar on the 1-hour chart', 'RSI neutral at 52', 'Pharma index flat'))
+        ]
+      },
+      daily: {
+        status: {
+          scan: 'Last daily scan: 9 Dec 2026, 8:47 pm (done)',
+          trained: 'Model trained 9 Dec 2026, 8:32 pm',
+          backtest: 'Daily model back-test · BUY calls hit target 28% of the time vs 15% by chance (348 test calls) · SHORT: no reliable edge found, so watchlist only'
+        },
+        items: [
+          { group: 'strong', side: 'BUY', name: 'Tata Motors', ticker: 'TATAMOTORS', asset: 'Stock', sector: 'Auto', score: 82, entry: 742.5, sl: 718, target: 791, generated: '9 Dec 2026, 8:47 pm', backtest: 'Similar daily setups: 41 calls, target hit 34%, average hold 6 days', tech: t('Breakout above the 20-day high on 1.8× average volume', 'RSI(14) 61, rising and not overbought', 'Price above both the 50- and 200-day moving averages') },
+          { group: 'strong', side: 'BUY', name: 'HDFC Bank', ticker: 'HDFCBANK', asset: 'Stock', sector: 'Banking', score: 78, entry: 1712, sl: 1668, target: 1800, generated: '9 Dec 2026, 8:47 pm', backtest: 'Similar daily setups: 57 calls, target hit 31%, average hold 8 days', tech: t('Bounce off the 50-day moving average', 'Higher lows for three straight weeks', 'MACD histogram turning positive') },
+          { group: 'strong', side: 'BUY', name: 'Gold (MCX, Feb)', ticker: 'GOLD', asset: 'Commodity', sector: 'Precious metals', score: 74, entry: 76420, sl: 75600, target: 78300, generated: '9 Dec 2026, 8:47 pm', backtest: 'Similar daily setups: 29 calls, target hit 30%, average hold 9 days', tech: t('Ascending triangle resolving upward', 'ADX 27, trend strengthening', 'Holding above the previous swing high') },
+          { group: 'strong', side: 'BUY', name: 'State Bank of India', ticker: 'SBIN', asset: 'Stock', sector: 'Banking', score: 72, entry: 812, sl: 794, target: 851, generated: '9 Dec 2026, 8:47 pm', backtest: 'Similar daily setups: 48 calls, target hit 29%, average hold 7 days', tech: t('Close above a 3-week range', 'OBV making a new high', 'PSU bank index leading') },
+          { group: 'strong', side: 'BUY', name: 'Bharti Airtel', ticker: 'BHARTIARTL', asset: 'Stock', sector: 'Telecom', score: 70, entry: 1652, sl: 1608, target: 1740, generated: '9 Dec 2026, 8:47 pm', backtest: 'Similar daily setups: 36 calls, target hit 28%, average hold 7 days', tech: t('New 52-week closing high', 'Rising 20- and 50-day moving averages', 'Volume above its 20-day average') },
+          { group: 'watch', side: 'SHORT', name: 'Infosys', ticker: 'INFY', asset: 'Stock', sector: 'IT', score: 66, entry: 1868, sl: 1905, target: 1795, generated: '9 Dec 2026, 8:47 pm', backtest: 'Daily SHORT model shows no reliable edge yet, so it stays on the watchlist', tech: t('Double top near 1,900', 'RSI bearish divergence', 'Below the 20-day moving average') },
+          { group: 'watch', side: 'BUY', name: 'Sun Pharma', ticker: 'SUNPHARMA', asset: 'Stock', sector: 'Pharma', score: 61, entry: 1742, sl: 1705, target: 1820, generated: '9 Dec 2026, 8:47 pm', backtest: 'Similar daily setups: 22 calls, target hit 18%, below the strong-signal bar', tech: t('Base forming above 1,700 support', 'Volume picking up on up-days', 'Waiting for a close above 1,760') },
+          { group: 'watch', side: 'SHORT', name: 'Crude Oil (MCX, Jan)', ticker: 'CRUDEOIL', asset: 'Commodity', sector: 'Energy', score: 58, entry: 6215, sl: 6330, target: 5990, generated: '9 Dec 2026, 8:47 pm', backtest: 'Daily SHORT model shows no reliable edge yet, so it stays on the watchlist', tech: t('Lower highs since mid-November', 'Price below the 50-day moving average', 'Inventory data due Wednesday') },
+          m('strong', 'BUY', 'Axis Bank', 'AXISBANK', 'Stock', 'Banking', 69, 1158, 1126, 1222, '9 Dec 2026, 8:47 pm', 'Similar daily setups: 44 calls, target hit 27%, average hold 8 days', t('Breakout from a falling wedge', 'Volume 1.5× the 20-day average', 'Bank Nifty above its 50-day average')),
+          m('strong', 'BUY', 'Mahindra & Mahindra', 'M&M', 'Stock', 'Auto', 67, 2984, 2910, 3132, '9 Dec 2026, 8:47 pm', 'Similar daily setups: 33 calls, target hit 27%, average hold 9 days', t('Higher high above 2,970', 'RSI(14) 63', 'Auto sector leading the market')),
+          m('strong', 'BUY', 'Silver (MCX, Mar)', 'SILVER', 'Commodity', 'Precious metals', 66, 91200, 89600, 94500, '9 Dec 2026, 8:47 pm', 'Similar daily setups: 26 calls, target hit 27%, average hold 10 days', t('Holding above the breakout level', 'Gold-to-silver ratio falling', 'ADX 24 and rising')),
+          m('watch', 'SHORT', 'Tata Steel', 'TATASTEEL', 'Stock', 'Metals', 57, 148.2, 152.6, 139.5, '9 Dec 2026, 8:47 pm', 'Daily SHORT model shows no reliable edge yet, so it stays on the watchlist', t('Rejected at the 200-day average', 'Weak metals breadth', 'Lower highs for two weeks')),
+          m('watch', 'BUY', 'Wipro', 'WIPRO', 'Stock', 'IT', 55, 298.4, 289.5, 316.0, '9 Dec 2026, 8:47 pm', 'Similar daily setups: 18 calls, target hit 16%, close to chance', t('Base forming above 290', 'Volume flat', 'Needs IT index confirmation')),
+          m('watch', 'BUY', 'Copper (MCX, Dec)', 'COPPER', 'Commodity', 'Metals', 54, 842.5, 826.0, 875.0, '9 Dec 2026, 8:47 pm', 'Similar daily setups: 21 calls, target hit 17%, below the strong-signal bar', t('Range between 826 and 860', 'RSI neutral at 51', 'Waiting for a range break')),
+          m('watch', 'SHORT', 'Bajaj Finance', 'BAJFINANCE', 'Stock', 'Banking', 52, 7120, 7320, 6720, '9 Dec 2026, 8:47 pm', 'Daily SHORT model shows no reliable edge yet, so it stays on the watchlist', t('Below the 50-day average', 'Lower highs since November', 'NBFC index weak'))
+        ]
+      },
+      weekly: {
+        status: {
+          scan: 'Last weekly scan: 6 Dec 2026, 7:30 pm (done)',
+          trained: 'Model trained 6 Dec 2026, 7:02 pm',
+          backtest: 'Weekly model back-test · BUY calls hit target 31% of the time vs 17% by chance (126 test calls) · SHORT: no reliable edge found, so watchlist only'
+        },
+        items: [
+          { group: 'strong', side: 'BUY', name: 'Larsen & Toubro', ticker: 'LT', asset: 'Stock', sector: 'Energy', score: 81, entry: 3640, sl: 3480, target: 3990, generated: '6 Dec 2026, 7:30 pm', backtest: 'Similar weekly setups: 18 calls, target hit 39%, average hold 5 weeks', tech: t('Weekly close at an all-time high', 'Rising 10-week moving average', 'Strong relative strength against Nifty 50') },
+          { group: 'strong', side: 'BUY', name: 'Silver (MCX, Mar)', ticker: 'SILVER', asset: 'Commodity', sector: 'Precious metals', score: 72, entry: 91200, sl: 88400, target: 97300, generated: '6 Dec 2026, 7:30 pm', backtest: 'Similar weekly setups: 12 calls, target hit 33%, average hold 6 weeks', tech: t('Cup-and-handle on the weekly chart', 'Weekly RSI 60', 'Gold-to-silver ratio falling') },
+          { group: 'strong', side: 'BUY', name: 'Tata Consultancy Services', ticker: 'TCS', asset: 'Stock', sector: 'IT', score: 70, entry: 4120, sl: 3960, target: 4460, generated: '6 Dec 2026, 7:30 pm', backtest: 'Similar weekly setups: 21 calls, target hit 33%, average hold 6 weeks', tech: t('Weekly higher low at 3,980', 'Weekly MACD crossing up', 'IT index breaking its downtrend') },
+          { group: 'strong', side: 'BUY', name: 'Maruti Suzuki', ticker: 'MARUTI', asset: 'Stock', sector: 'Auto', score: 68, entry: 12450, sl: 11980, target: 13480, generated: '6 Dec 2026, 7:30 pm', backtest: 'Similar weekly setups: 15 calls, target hit 33%, average hold 7 weeks', tech: t('Breakout from a 10-week base', 'Volume expanding on the breakout week', 'Auto index near a 52-week high') },
+          { group: 'strong', side: 'BUY', name: 'HDFC Bank', ticker: 'HDFCBANK', asset: 'Stock', sector: 'Banking', score: 66, entry: 1712, sl: 1620, target: 1900, generated: '6 Dec 2026, 7:30 pm', backtest: 'Similar weekly setups: 19 calls, target hit 32%, average hold 6 weeks', tech: t('Weekly close above a 6-month range', 'Weekly RSI 58 and rising', 'Bank Nifty at a record high') },
+          { group: 'watch', side: 'BUY', name: 'Sun Pharma', ticker: 'SUNPHARMA', asset: 'Stock', sector: 'Pharma', score: 59, entry: 1745, sl: 1660, target: 1930, generated: '6 Dec 2026, 7:30 pm', backtest: 'Similar weekly setups: 9 calls, too few to confirm an edge', tech: t('Inside week after a strong rally', 'Holding the 10-week moving average', 'Needs a weekly close above 1,780') },
+          { group: 'watch', side: 'SHORT', name: 'Hindalco', ticker: 'HINDALCO', asset: 'Stock', sector: 'Metals', score: 60, entry: 642, sl: 672, target: 580, generated: '6 Dec 2026, 7:30 pm', backtest: 'Weekly SHORT model shows no reliable edge yet, so it stays on the watchlist', tech: t('Bearish engulfing weekly candle', 'Losing the 20-week moving average', 'Metals index rolling over') },
+          m('strong', 'BUY', 'ICICI Bank', 'ICICIBANK', 'Stock', 'Banking', 64, 1318, 1250, 1460, '6 Dec 2026, 7:30 pm', 'Similar weekly setups: 17 calls, target hit 29%, average hold 6 weeks', t('Weekly close at a record high', 'Rising 10- and 30-week averages', 'Bank Nifty leading')),
+          m('watch', 'BUY', 'Cipla', 'CIPLA', 'Stock', 'Pharma', 57, 1486, 1410, 1640, '6 Dec 2026, 7:30 pm', 'Similar weekly setups: 8 calls, too few to confirm an edge', t('Weekly hammer at support', 'Weekly RSI 49', 'Needs a close above 1,520')),
+          m('watch', 'SHORT', 'Crude Oil (MCX, Jan)', 'CRUDEOIL', 'Commodity', 'Energy', 56, 6215, 6520, 5600, '6 Dec 2026, 7:30 pm', 'Weekly SHORT model shows no reliable edge yet, so it stays on the watchlist', t('Lower weekly highs since October', 'Below the 30-week average', 'OPEC meeting next week')),
+          m('watch', 'BUY', 'Wipro', 'WIPRO', 'Stock', 'IT', 54, 298.4, 282.0, 332.0, '6 Dec 2026, 7:30 pm', 'Similar weekly setups: 11 calls, target hit 18%, close to chance', t('Weekly doji at support', 'IT index turning up', 'Volume below average')),
+          m('watch', 'SHORT', 'Bajaj Finance', 'BAJFINANCE', 'Stock', 'Banking', 52, 7120, 7480, 6400, '6 Dec 2026, 7:30 pm', 'Weekly SHORT model shows no reliable edge yet, so it stays on the watchlist', t('Bearish weekly engulfing candle', 'Below the 10-week average', 'NBFC index weak'))
+        ]
+      }
+    };
+  }
+  renderVals() {
+    const st = this.state;
+    const collapsed = st.collapsed;
+    const fmt = (n) => '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: n < 1000 && n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+    const nav = [
+      { label: 'Dashboard', hasMenu: false },
+      { label: 'Market Signal', hasMenu: false, active: true },
+      { label: 'Account', hasMenu: true },
+      { label: 'Master', hasMenu: true },
+      { label: 'Transaction', hasMenu: true },
+      { label: 'Reports', hasMenu: true },
+      { label: 'Geography', hasMenu: true }
+    ].map((it) => ({
+      ...it,
+      iconColor: it.active ? 'oklch(0.5 0.15 250)' : 'oklch(0.7 0.01 255)',
+      style: 'display: flex; align-items: center; gap: 14px; width: 100%; height: 46px; padding: 0 14px; border-radius: 10px; box-sizing: border-box;' +
+        (it.active ? ' background: white; color: oklch(0.3 0.1 255); font-weight: 600; box-shadow: inset 3px 0 0 oklch(0.5 0.15 250);' : ' color: oklch(0.3 0.01 255);')
+    }));
+
+    const tabNames = { hourly: 'Hourly', daily: 'Daily', weekly: 'Weekly' };
+    const tabs = Object.keys(tabNames).map((k) => ({
+      label: tabNames[k],
+      pressed: st.tab === k ? 'true' : 'false',
+      pick: () => this.setState({ tab: k }),
+      style: 'height: 44px; padding: 0 22px; font-size: 15px; margin-bottom: -1px; border-bottom: 3px solid ' +
+        (st.tab === k ? 'oklch(0.5 0.15 250); font-weight: 600; color: oklch(0.3 0.1 255);' : 'transparent; color: oklch(0.4 0.01 255);')
+    }));
+
+    const d = this.data()[st.tab];
+    const q = st.query.trim().toLowerCase();
+    const lo = Math.min(Number(st.confMin) || 0, Number(st.confMax) || 0);
+    const hi = Math.max(Number(st.confMin) || 0, Number(st.confMax) || 0);
+    const shown = d.items.filter((s) =>
+      (st.txn === 'all' || s.side === st.txn) &&
+      (st.asset === 'all' || s.asset === st.asset) &&
+      (st.sector === 'all' || s.sector === st.sector) &&
+      s.score >= lo && s.score <= hi &&
+      (!q || s.name.toLowerCase().includes(q) || s.ticker.toLowerCase().includes(q))
+    ).map((s) => {
+      const buy = s.side === 'BUY';
+      const risk = buy ? s.entry - s.sl : s.sl - s.entry;
+      const reward = buy ? s.target - s.entry : s.entry - s.target;
+      return {
+        ...s,
+        entryText: fmt(s.entry), slText: fmt(s.sl), targetText: fmt(s.target),
+        rr: '1 : ' + (reward / risk).toFixed(1),
+        scoreText: s.score + '%', scoreW: s.score + '%',
+        badgeBg: buy ? 'oklch(0.48 0.15 250)' : 'oklch(0.5 0.14 45)',
+        accent: s.group === 'strong' ? (buy ? 'oklch(0.55 0.15 250)' : 'oklch(0.62 0.15 50)') : 'oklch(0.8 0.01 255)',
+        watchOnly: s.group === 'watch',
+        open: !!st.open[st.tab + s.group + s.ticker],
+        openAttr: st.open[st.tab + s.group + s.ticker] ? 'true' : 'false',
+        moreLabel: st.open[st.tab + s.group + s.ticker] ? 'Less −' : 'More +',
+        toggle: () => this.setState({ open: { ...this.state.open, [st.tab + s.group + s.ticker]: !this.state.open[st.tab + s.group + s.ticker] } })
+      };
+    });
+    const section = (group, title, hint, note, dot) => {
+      const all = shown.filter((x) => x.group === group);
+      const key = st.tab + group;
+      const expandedAll = !!st.showAll[key];
+      const more = all.length - 5;
+      return {
+        title, hint, note, dot,
+        items: expandedAll ? all : all.slice(0, 5),
+        count: all.length,
+        empty: all.length === 0,
+        hasMore: more > 0,
+        allAttr: expandedAll ? 'true' : 'false',
+        allLabel: expandedAll ? 'Show less −' : 'Show ' + more + ' more +',
+        toggleAll: () => this.setState({ showAll: { ...this.state.showAll, [key]: !this.state.showAll[key] } })
+      };
+    };
+    const sections = [
+      section('strong', 'Strong signals', 'trade-ready, model edge confirmed', '⑤ STRONG SIGNALS', 'oklch(0.55 0.15 250)'),
+      section('watch', 'Watchlist', 'monitor, no proven edge yet', '⑥ WATCHLIST', 'oklch(0.7 0.01 255)')
+    ];
+
+    const ev = (key, num) => (e) => this.setState({ [key]: num ? e.target.value : e.target.value });
+    return {
+      showNotes: this.props.showNotes ?? true,
+      collapsed, expanded: !collapsed,
+      sideW: collapsed ? '72px' : '248px',
+      toggleAlign: collapsed ? 'center' : 'flex-end',
+      toggleLabel: collapsed ? 'Expand sidebar' : 'Collapse sidebar',
+      toggleSide: () => this.setState({ collapsed: !collapsed }),
+      navItems: nav,
+      tabs,
+      status: d.status,
+      running: st.running,
+      rerunLabel: st.running ? 'Running ' + tabNames[st.tab].toLowerCase() + ' scan…' : 'Re-run ' + tabNames[st.tab].toLowerCase() + ' scan',
+      rerun: () => {
+        this.setState({ running: true });
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => this.setState({ running: false }), 1800);
+      },
+      txn: st.txn, asset: st.asset, sector: st.sector, confMin: st.confMin, confMax: st.confMax, query: st.query,
+      setTxn: ev('txn'), setAsset: ev('asset'), setSector: ev('sector'),
+      setMin: (e) => this.setState({ confMin: Math.min(Number(e.target.value), Number(st.confMax) - 5) }),
+      setMax: (e) => this.setState({ confMax: Math.max(Number(e.target.value), Number(st.confMin) + 5) }),
+      setQuery: ev('query'),
+      confText: lo + '% – ' + hi + '%',
+      fillLeft: lo + '%', fillWidth: (hi - lo) + '%',
+      sections
+    };
+  }
+}
+
+  comp = new Component({ showNotes: true });
+  render();
+})();
+
+</script>
+</body>
+</html>

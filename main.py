@@ -11,6 +11,7 @@ from database import session,engine
 import database_models
 import bill_processing
 from alias_middleware import AliasMiddleware
+from markets.api import router as market_router
 from secure_payload import IS_PRODUCTION, EncryptedEnvelope, decrypt_envelope, public_key_pem
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
@@ -31,6 +32,7 @@ app.add_middleware(CORSMiddleware,
 )
 
 database_models.Base.metadata.create_all(bind=engine)
+app.include_router(market_router)
 
 def get_db():
     db = session()
