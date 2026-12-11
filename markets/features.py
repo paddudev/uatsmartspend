@@ -20,14 +20,76 @@ FEATURE_NAMES = [
     "pat_double_bottom", "pat_double_top", "pat_head_shoulders", "pat_asc_triangle", "pat_flag", "pat_cup_handle",
     "candle_signal", "candle_at_level", "pattern_score",
 ]
+# Optional groups, each switched on per timeframe only where walk-forward testing showed it
+# raises the strong-call win rate or the number of calls at the bar (config.FEATURE_GROUPS_ON).
+FEATURE_GROUPS = {
+    "context": ["ret_60", *context.CONTEXT_FEATURES],
+    "vol_regime": [*context.GROUP_SOURCES["vix"], "atr_pctile", "rv_ratio"],
+    "breadth": list(context.GROUP_SOURCES["breadth"]),
+    "htf": list(context.GROUP_SOURCES["htf"]),
+    "delivery": list(context.GROUP_SOURCES["delivery"]),
+    "global": list(context.GROUP_SOURCES["global"]),
+    "calendar": ["dow", "days_to_expiry", "month_end", "hour_ist"],
+    "structure": ["gap_atr", "dist_hi_52w", "dist_lo_52w", "streak", "close_loc", "wick_ratio"],
+}
 # Everything features_at computes; a model uses a subset (see feature_names).
-ALL_FEATURES = [*FEATURE_NAMES, "ret_60", *context.CONTEXT_FEATURES]
+ALL_FEATURES = [*FEATURE_NAMES, *[f for names in FEATURE_GROUPS.values() for f in names]]
+# NSE moved monthly F&O expiry from the last Thursday to the last Tuesday from September 2025.
+EXPIRY_SWITCH = pd.Timestamp("2025-09-01", tz="UTC")
 
 
 def feature_names(timeframe: str) -> list[str]:
-    """Market-context features are only used where walk-forward testing showed they help."""
-    from markets.config import CONTEXT_TIMEFRAMES
-    return ALL_FEATURES if timeframe in CONTEXT_TIMEFRAMES else FEATURE_NAMES
+    from markets.config import FEATURE_GROUPS_ON
+    groups = FEATURE_GROUPS_ON.get(timeframe, ())
+    names = [*FEATURE_NAMES, *[f for g in FEATURE_GROUPS if g in groups for f in FEATURE_GROUPS[g]]]
+    # The hour of day only exists for hourly bars (an all-empty column breaks training).
+    return names if timeframe == "hourly" else [n for n in names if n != "hour_ist"]
+
+
+def _monthly_expiry(year: int, month: int, tz_ts: pd.Timestamp) -> pd.Timestamp:
+    weekday = 3 if tz_ts < EXPIRY_SWITCH else 1          # Thursday, later Tuesday
+    last = pd.Timestamp(year=year, month=month, day=1, tz="UTC") + pd.offsets.MonthEnd(0)
+    return last - pd.Timedelta(days=(last.weekday() - weekday) % 7)
+
+
+def calendar_features(ts: pd.Timestamp) -> dict:
+    ist = ts + pd.Timedelta(hours=5, minutes=30)
+    day = ts.normalize()
+    expiry = _monthly_expiry(day.year, day.month, day)
+    if day > expiry:
+        nxt = day + pd.offsets.MonthBegin(1)
+        expiry = _monthly_expiry(nxt.year, nxt.month, nxt)
+    return {"dow": float(day.weekday()), "days_to_expiry": float(np.busday_count(day.date(), expiry.date())),
+            "month_end": float(day.day >= 25), "hour_ist": float(ist.hour) if ts.hour or ts.minute else np.nan}
+
+
+def structure_features(upto: pd.DataFrame, atr: float, year_bars: int) -> dict:
+    row, prev = upto.iloc[-1], upto.iloc[-2] if len(upto) > 1 else None
+    close, high, low = row["close"], row["high"], row["low"]
+    span = high - low
+    year = upto.iloc[-year_bars:]
+    closes = upto["close"].iloc[-30:].to_numpy()
+    moves = np.sign(np.diff(closes))
+    streak = 0.0
+    if len(moves):
+        last = moves[-1]
+        for m in moves[::-1]:
+            if m != last or m == 0:
+                break
+            streak += last
+    rets = upto["close"].pct_change()
+    rv60 = rets.iloc[-60:].std()
+    atr_series = upto["atr"] / upto["close"]
+    return {
+        "gap_atr": (row["open"] - prev["close"]) / atr if prev is not None and pd.notna(atr) else np.nan,
+        "dist_hi_52w": close / year["high"].max() - 1 if len(year) >= 20 else np.nan,
+        "dist_lo_52w": close / year["low"].min() - 1 if len(year) >= 20 else np.nan,
+        "streak": streak,
+        "close_loc": (close - low) / span if span > 0 else 0.5,
+        "wick_ratio": ((high - max(close, row["open"])) - (min(close, row["open"]) - low)) / span if span > 0 else 0.0,
+        "atr_pctile": float((atr_series.iloc[-year_bars:] <= atr_series.iloc[-1]).mean()) if len(upto) >= 60 else np.nan,
+        "rv_ratio": rets.iloc[-10:].std() / rv60 if rv60 and pd.notna(rv60) else np.nan,
+    }
 
 
 def _ratio(a, b):
@@ -67,6 +129,8 @@ def features_at(df: pd.DataFrame, t: int, window: int, ctx: dict | None = None) 
         "pattern_score": float(sum(p["direction"] for p in analysis.patterns)),
     }
     f.update(context.features(ctx, upto.index[-1], f["ret_20"], f["ret_60"]))
+    f.update(calendar_features(upto.index[-1]))
+    f.update(structure_features(upto, atr, (ctx or {}).get("year_bars", 250)))
     for name in ALL_FEATURES:
         if name not in f:
             f[name] = analysis.features.get(name, np.nan)

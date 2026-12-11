@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 import database_models
 from database import session
 from markets import data, indicators, patterns
-from markets.config import TIMEFRAMES
+from markets.config import MIN_RISK_REWARD, STRONG_MIN_WIN_RATE, TIMEFRAMES
 
 router = APIRouter(prefix="/market")
 CHART_BARS = {"hourly": 120, "daily": 250, "weekly": 156}
@@ -46,12 +46,14 @@ def _signal(sig, inst, detail: bool = False) -> dict:
         "via_futures": bool(sig.via_futures), "reasons": sig.reasons or [],
         "sentiment": (sig.fundamentals or {}).get("sentiment"),
         "model": (sig.technicals or {}).get("model"),
-        "backtest_precision": (sig.technicals or {}).get("backtest_precision"),
+        "backtest_win_rate": (sig.technicals or {}).get("backtest_win_rate"),
+        "backtest_avg_r": (sig.technicals or {}).get("backtest_avg_r"),
         "backtest_calls": (sig.technicals or {}).get("backtest_calls"),
-        "expected_move_atr": (sig.technicals or {}).get("expected_move_atr"),
-        "expected_move_price": _expected_move_price(sig.technicals or {}),
+        "base_win_rate": (sig.technicals or {}).get("base_win_rate"),
+        "expected_r": (sig.technicals or {}).get("expected_r"),
+        "expected_profit": _expected_profit(sig),
+        "hold_bars": (sig.technicals or {}).get("hold_bars"),
         "threshold": (sig.technicals or {}).get("threshold"),
-        "base_rate": (sig.technicals or {}).get("base_rate"),
         "bar_time": (sig.technicals or {}).get("bar_time"),
         "generated_at": sig.generated_at, "valid_until": sig.valid_until,
         "is_stale": bool(sig.is_stale), "expired": sig.valid_until < now,
@@ -62,9 +64,10 @@ def _signal(sig, inst, detail: bool = False) -> dict:
     return out
 
 
-def _expected_move_price(tech: dict) -> float | None:
-    move, atr = tech.get("expected_move_atr"), tech.get("atr")
-    return round(move * atr, 2) if move is not None and atr else None
+def _expected_profit(sig) -> float | None:
+    """Expected R x risk per unit: the regressor's average profit for this trade, in price."""
+    exp_r = (sig.technicals or {}).get("expected_r")
+    return round(exp_r * abs(sig.entry - sig.stop_loss), 2) if exp_r is not None else None
 
 
 @router.get("/signals")
@@ -153,6 +156,22 @@ def read_status(db: Session = Depends(get_db)):
         if run.timeframe not in models:
             models[run.timeframe] = {"trained_at": run.trained_at, "metrics": run.metrics}
     return {"last_runs": last, "pending": pending, "models": models}
+
+
+@router.get("/performance")
+def read_performance(timeframe: str = "daily", db: Session = Depends(get_db)):
+    """Back-test metrics of the latest model run for one timeframe (all measured out of sample)."""
+    if timeframe not in TIMEFRAMES:
+        raise HTTPException(status_code=400, detail=f"Unknown timeframe {timeframe}")
+    run = (db.query(database_models.market_model_runs)
+           .filter(database_models.market_model_runs.timeframe == timeframe)
+           .order_by(database_models.market_model_runs.id.desc()).first())
+    if run is None:
+        raise HTTPException(status_code=404, detail=f"The {timeframe} model hasn't been trained yet")
+    cfg = TIMEFRAMES[timeframe]
+    return {"timeframe": timeframe, "trained_at": run.trained_at, "metrics": run.metrics,
+            "label": {"hold_bars": cfg["hold"], "min_risk_reward": MIN_RISK_REWARD,
+                      "min_win_rate": STRONG_MIN_WIN_RATE}}
 
 
 @router.get("/sectors")

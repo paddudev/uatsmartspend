@@ -3,7 +3,6 @@ import pytest
 import pandas as pd
 
 from markets import indicators, patterns
-from markets.model import label_series
 from tests.markets.test_indicators import frame
 
 
@@ -60,26 +59,6 @@ def test_analysis_does_not_use_future_bars():
     after = patterns.analyze(altered.iloc[t - 119:t + 1])
     assert before.features == after.features
     assert before.patterns == after.patterns
-
-
-def test_labels_look_exactly_horizon_bars_ahead():
-    close = np.r_[np.full(30, 100.0), np.full(10, 110.0)]
-    df = indicators.add_indicators(frame(close))
-    labels, move = label_series(df, horizon=5, label_atr=1.5)
-    assert labels.iloc[-5:].isna().all()              # no future -> no label
-    jump = 30 - 5                                      # bar whose 5-bar-ahead close is the jump
-    assert labels.iloc[jump] == 1 and labels.iloc[jump - 1] == 0
-
-
-def test_threshold_is_lowest_cutoff_with_a_proven_edge():
-    from markets.model import _choose_threshold
-    table = [
-        {"threshold": 0.35, "signals": 900, "precision": 0.20, "wrong_way_rate": 0.08, "avg_move_atr": 0.2},
-        {"threshold": 0.40, "signals": 200, "precision": 0.30, "wrong_way_rate": 0.05, "avg_move_atr": 0.6},
-        {"threshold": 0.45, "signals": 20, "precision": 0.50, "wrong_way_rate": 0.0, "avg_move_atr": 1.0},
-    ]
-    assert _choose_threshold(table, base_rate=0.15) == 0.40          # 0.35 is only 1.3x chance
-    assert _choose_threshold(table, base_rate=0.25) is None          # nothing reaches 1.75x with enough calls
 
 
 def test_context_features_use_only_past_values():

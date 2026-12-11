@@ -37,8 +37,7 @@ const SIDE_COLORS = {
 };
 
 const TIMEFRAME_LABEL = Object.fromEntries(TIMEFRAMES.map((tf) => [tf.value, tf.label]));
-// Matches TIMEFRAMES[...]["horizon"] in markets/config.py.
-const HORIZON = { hourly: "6 hours", daily: "5 trading days", weekly: "4 weeks" };
+const BAR_UNIT = { hourly: "hours", daily: "trading days", weekly: "weeks" };
 
 function formatSignedPrice(value) {
   return `${value > 0 ? "+" : value < 0 ? "−" : ""}${formatPrice(Math.abs(value))}`;
@@ -48,33 +47,34 @@ function errorText(err) {
   return err.response?.data?.detail || err.message;
 }
 
-// "Daily model back-test · BUY calls hit target 28% … · SHORT: no reliable edge found, so watchlist only"
+function signedR(value) {
+  return `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(2)} R`;
+}
+
+// "Daily model back-test · BUY strong calls won 41% (break-even 30%) · SHORT: no reliable edge …"
 function backtestSummary(metrics, timeframe) {
-  if (!metrics?.buy) return null;
+  if (!metrics?.buy?.table) return null;
   const side = (name, label) => {
-    const raw = metrics[name];
-    // Strong cards use the classifier + expected-move rule when training enabled it.
-    const useMove = metrics.regressor_enabled && raw?.combined?.threshold != null;
-    const m = useMove ? raw.combined : raw;
-    if (!m || m.threshold == null) return `${label}: no reliable edge found, so watchlist only`;
-    return `${label} calls hit target ${formatPercent(m.precision)} of the time vs ${formatPercent(raw.base_rate)} by chance (${m.signals.toLocaleString("en-IN")} test calls${useMove ? ", with the expected-move check" : ""})`;
+    const m = metrics[name];
+    if (m.threshold == null) return `${label}: no cut-off reached the win-rate bar, so watchlist only`;
+    return `${label} strong calls won ${formatPercent(m.win_rate)} (break-even ${formatPercent(m.break_even_win_rate)}, ${signedR(m.avg_r)} a trade, ${m.signals.toLocaleString("en-IN")} test calls)`;
   };
   return `${TIMEFRAME_LABEL[timeframe]} model back-test · ${side("buy", "BUY")} · ${side("short", "SHORT")}`;
 }
 
-// The card's "Back-test" line: how similar calls did on data the model never saw.
+// The card's "Back-test" line: how similar trades did on data the model never saw.
 function cardBacktest(signal) {
   const tf = signal.timeframe;
   if (signal.model !== "ml") return "Rule-based score: the ML model for this timeframe isn't trained yet.";
   const record =
-    signal.backtest_calls != null && signal.backtest_precision != null
-      ? `${signal.backtest_calls.toLocaleString("en-IN")} test calls, target hit ${formatPercent(signal.backtest_precision)} vs ${formatPercent(signal.base_rate)} by chance`
+    signal.backtest_calls != null && signal.backtest_win_rate != null
+      ? `won ${formatPercent(signal.backtest_win_rate)} of ${signal.backtest_calls.toLocaleString("en-IN")} similar test trades (${signedR(signal.backtest_avg_r)} a trade) vs ${formatPercent(signal.base_win_rate)} for every setup`
       : null;
   if (signal.threshold == null) {
-    return `${TIMEFRAME_LABEL[tf]} ${signal.action} model shows no reliable edge yet, so it stays on the watchlist${record ? ` (similar setups: ${record})` : ""}.`;
+    return `${TIMEFRAME_LABEL[tf]} ${signal.action} model shows no reliable edge yet, so it stays on the watchlist${record ? ` (similar setups ${record})` : ""}.`;
   }
-  if (!record) return "The model's probability for this setup is below every back-tested cut-off, so there's no track record for it.";
-  return `Similar ${tf} setups: ${record}${signal.tier === "watchlist" ? ", below the strong-signal bar" : ""}.`;
+  if (!record) return "The model's win probability for this setup is below every back-tested cut-off, so there's no track record for it.";
+  return `Similar ${tf} setups ${record}${signal.tier === "watchlist" ? ", below the strong-signal bar" : ""}.`;
 }
 
 function StatusBox({ timeframe, lastRun, modelInfo, anyStale, usingRules }) {
@@ -88,6 +88,14 @@ function StatusBox({ timeframe, lastRun, modelInfo, anyStale, usingRules }) {
     <Alert severity={failed || anyStale ? "warning" : "info"}>
       <Typography variant="body2">
         <strong>{scan}</strong> · {trained}
+        {modelInfo && (
+          <>
+            {" · "}
+            <Link component={RouterLink} to={`/app/markets/performance?timeframe=${timeframe}`} underline="always" sx={{ fontWeight: 600 }}>
+              Performance
+            </Link>
+          </>
+        )}
       </Typography>
       {backtest && (
         <Typography variant="body2">
@@ -183,7 +191,7 @@ function SignalCard({ signal }) {
         >
           {signal.action}
         </Box>
-        <Stack direction="row" alignItems="center" spacing={0.75} title="Model score">
+        <Stack direction="row" alignItems="center" spacing={0.75} title="Model score: win probability, adjusted by fundamentals and news">
           <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: subtle, overflow: "hidden" }} aria-hidden="true">
             <Box sx={{ height: "100%", width: `${score}%`, bgcolor: accent }} />
           </Box>
@@ -226,6 +234,16 @@ function SignalCard({ signal }) {
         ))}
       </Box>
 
+      {signal.backtest_win_rate != null && (
+        <Typography sx={{ fontSize: 11, color: "text.secondary" }}>
+          Won{" "}
+          <Box component="span" sx={{ fontWeight: 600, color: "text.primary" }}>
+            {formatPercent(signal.backtest_win_rate)}
+          </Box>{" "}
+          of {signal.backtest_calls.toLocaleString("en-IN")} similar trades
+        </Typography>
+      )}
+
       <Button
         size="small"
         onClick={() => setOpen((o) => !o)}
@@ -241,15 +259,19 @@ function SignalCard({ signal }) {
             <Typography sx={{ fontSize: 12, fontWeight: 600 }}>Back-test</Typography>
             <Typography sx={{ fontSize: 12, lineHeight: 1.5, color: "text.secondary" }}>{cardBacktest(signal)}</Typography>
           </Box>
-          {signal.expected_move_price != null && (
+          {signal.expected_r != null && (
             <Box>
-              <Typography sx={{ fontSize: 12, fontWeight: 600 }}>Expected move</Typography>
+              <Typography sx={{ fontSize: 12, fontWeight: 600 }}>Expected profit</Typography>
               <Typography sx={{ fontSize: 12, lineHeight: 1.5, color: "text.secondary" }}>
-                {formatSignedPrice(signal.expected_move_price)} over the next {HORIZON[signal.timeframe]} (
-                {signal.expected_move_atr > 0 ? "+" : ""}
-                {signal.expected_move_atr.toFixed(1)} ATR), from the move model
+                {signedR(signal.expected_r)} a trade
+                {signal.expected_profit != null && ` (${formatSignedPrice(signal.expected_profit)} a share)`}, from the profit model
               </Typography>
             </Box>
+          )}
+          {signal.hold_bars != null && (
+            <Typography sx={{ fontSize: 12, color: "text.secondary" }}>
+              Hold up to {signal.hold_bars} {BAR_UNIT[signal.timeframe]}; exit at the stop or target, whichever comes first.
+            </Typography>
           )}
           <Box>
             <Typography sx={{ fontSize: 12, fontWeight: 600, mb: 0.5 }}>Technical analysis</Typography>

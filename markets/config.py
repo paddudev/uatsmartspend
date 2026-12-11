@@ -32,16 +32,17 @@ COMMODITY_UNIT = {c["yahoo_ticker"]: c["unit_factor"] for c in COMMODITIES}
 
 # Per-timeframe settings.
 #   interval/period : Yahoo download parameters (Yahoo caps 60m history at ~730 days)
-#   horizon         : bars ahead the model predicts
-#   label_atr       : move (in ATRs) that counts as a BUY/SHORT outcome
+#   horizon         : bars ahead used by the market-context features (5-bar style returns)
+#   label_atr       : kept for reference; training labels are trade outcomes (markets/trades.py)
+#   hold            : longest a trade is held: a target or stop not hit by then is a timeout
 #   window          : bars handed to the pattern detector
 #   train_stride    : sample every Nth bar when building training data (keeps training fast)
 #   valid_hours     : how long a suggestion is shown before it counts as expired
-#   label_gap_days  : time gap between training and test folds (covers the label horizon)
+#   label_gap_days  : time gap between training and test folds (covers the longest hold)
 TIMEFRAMES = {
-    "hourly": {"interval": "60m", "period": "730d", "horizon": 6, "label_atr": 1.0, "window": 120, "train_stride": 4, "valid_hours": 2, "label_gap_days": 3},
-    "daily": {"interval": "1d", "period": "5y", "horizon": 5, "label_atr": 1.5, "window": 120, "train_stride": 2, "valid_hours": 26, "label_gap_days": 10},
-    "weekly": {"interval": "1wk", "period": "10y", "horizon": 4, "label_atr": 1.5, "window": 104, "train_stride": 1, "valid_hours": 24 * 7, "label_gap_days": 35},
+    "hourly": {"interval": "60m", "period": "730d", "horizon": 6, "label_atr": 1.0, "hold": 12, "window": 120, "train_stride": 4, "valid_hours": 2, "label_gap_days": 4},
+    "daily": {"interval": "1d", "period": "5y", "horizon": 5, "label_atr": 1.5, "hold": 10, "window": 120, "train_stride": 2, "valid_hours": 26, "label_gap_days": 16},
+    "weekly": {"interval": "1wk", "period": "10y", "horizon": 4, "label_atr": 1.5, "hold": 8, "window": 104, "train_stride": 1, "valid_hours": 24 * 7, "label_gap_days": 60},
 }
 
 # Cut-off for rule-based scoring, used only until a timeframe's ML model is trained
@@ -50,20 +51,76 @@ MIN_CONFIDENCE = float(os.environ.get("MARKET_MIN_CONFIDENCE", 0.6))
 MIN_RISK_REWARD = 1.5
 TECHNICAL_WEIGHT = 0.75   # daily/weekly blend; the rest is fundamentals
 
-# Timeframes whose model also gets market-context features (Nifty trend, relative and sector
-# strength); see markets/context.py. Chosen from walk-forward tests on 2022-2026 data:
-#   hourly  BUY precision 36.8% -> 38.4% and 20x more qualifying calls: on
-#   daily   BUY precision 28.4% (1.96x chance) -> 23.6% (1.62x): off
-#   weekly  worse on both sides: off
-CONTEXT_TIMEFRAMES: set[str] = {"hourly"}
+# Optional feature groups per timeframe (markets/features.py FEATURE_GROUPS). A group is
+# switched on only where a walk-forward ablation showed it raises the strong-call win rate or
+# the number of calls at the win-rate bar.
+FEATURE_GROUPS_ON: dict[str, tuple[str, ...]] = {
+    "hourly": ("calendar",),
+    "daily": ("vol_regime",),
+    "weekly": ("delivery", "calendar"),
+}
 
-# A strong (trade-ready) cut-off must reach this out-of-sample precision, as well as beating
-# chance by EDGE_MULTIPLE (markets/model.py). Set from the daily BUY classifier's 28%.
-STRONG_MIN_PRECISION = 0.28
 
-# Timeframes whose cards may also use the expected-move regressor: the classifier and regressor
-# must agree on direction, the target must lie within the predicted move, and strong cards need
-# a minimum predicted move. Training back-tests both rules against the same precision bar every
-# run and keeps the regressor only if it gives at least as many qualifying calls (see
-# model._side_keeps); the result is recorded in market_model_runs ("regressor_enabled").
+# Model settings that differ from model.MODEL_PARAMS, chosen per timeframe by a walk-forward grid
+# on the strong-call win rate (December 2026). Daily: 15 leaves won 52.9% over 898 calls vs 45.8%
+# over 946 with 31 leaves. Weekly: the defaults won.
+MODEL_PARAMS_BY_TIMEFRAME: dict[str, dict] = {
+    "daily": {"max_leaf_nodes": 15},
+}
+
+def _ab(group, buy_calls, buy_win, buy_best, short_best, kept=False):
+    return {"group": group, "buy_calls": buy_calls, "buy_win": buy_win, "buy_best": buy_best,
+            "short_best": short_best, "kept": kept}
+
+
+# Walk-forward ablation (classifier alone, December 2026 data). buy_calls / buy_win: the strong
+# BUY rule (win rate >= STRONG_MIN_WIN_RATE, >= 30 calls); *_best: best win rate over 100+ calls.
+# Shown on the Performance page.
+FEATURE_ABLATION: dict[str, list[dict]] = {
+    "daily": [
+        _ab("base", None, None, 0.354, 0.337),
+        _ab("+ context", None, None, 0.262, 0.228),
+        _ab("+ vol_regime", 946, 0.458, 0.458, 0.311, kept=True),
+        _ab("+ breadth", None, None, 0.263, 0.293),
+        _ab("+ htf", None, None, 0.371, 0.424),
+        _ab("+ delivery", None, None, 0.367, 0.339),
+        _ab("+ global", None, None, 0.288, 0.261),
+        _ab("+ calendar", 70, 0.486, 0.342, 0.300),
+        _ab("+ structure", None, None, 0.321, 0.322),
+        _ab("+ vol_regime + calendar", None, None, 0.309, 0.338),
+        _ab("+ vol_regime + htf", None, None, 0.397, 0.330),
+        _ab("+ vol_regime + delivery", 1052, 0.451, 0.451, 0.324),
+    ],
+    "hourly": [
+        _ab("base", 94, 0.479, 0.395, 0.296),
+        _ab("+ context", None, None, 0.299, 0.277),
+        _ab("+ vol_regime", None, None, 0.373, 0.285),
+        _ab("+ breadth", None, None, 0.335, 0.296),
+        _ab("+ htf", 82, 0.500, 0.391, 0.300),
+        _ab("+ global", None, None, 0.287, 0.254),
+        _ab("+ calendar", 255, 0.525, 0.525, 0.287, kept=True),
+        _ab("+ structure", None, None, 0.383, 0.385),
+        _ab("+ calendar + structure", 176, 0.494, 0.494, 0.286),
+        _ab("+ calendar + htf", 136, 0.463, 0.463, 0.290),
+    ],
+    "weekly": [
+        _ab("base", 30, 0.600, 0.383, 0.300),
+        _ab("+ context", None, None, 0.280, 0.263),
+        _ab("+ vol_regime", None, None, 0.276, 0.202),
+        _ab("+ breadth", None, None, 0.258, 0.225),
+        _ab("+ delivery", None, None, 0.428, 0.335),
+        _ab("+ calendar", 41, 0.683, 0.384, 0.324),
+        _ab("+ structure", None, None, 0.328, 0.282),
+        _ab("+ delivery + calendar", 39, 0.590, 0.406, 0.335, kept=True),
+    ],
+}
+
+# A strong (trade-ready) cut-off must reach this out-of-sample win rate (target hit before
+# stop) with a positive average R per trade. At risk:reward 1.5 break-even is 40%.
+STRONG_MIN_WIN_RATE = 0.40
+
+# Timeframes whose cards may also use the expected-R regressor (predicted profit per trade in
+# units of risk): it must expect a profit, and strong cards need a back-tested minimum. Training
+# tests both rules against the same win-rate bar every run and keeps the regressor for a side only
+# if it gives at least as many qualifying calls (model._side_keeps).
 EXPECTED_MOVE_TIMEFRAMES: set[str] = {"hourly", "daily", "weekly"}

@@ -19,3 +19,7 @@ export function getMarketStatus() {
 export function requestRefresh(job, userid_fk) {
   return apiClient.post("/market/refresh", null, { params: { job, userid_fk } }).then((res) => res.data);
 }
+
+export function getPerformance(timeframe) {
+  return apiClient.get("/market/performance", { params: { timeframe } }).then((res) => res.data);
+}

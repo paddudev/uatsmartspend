@@ -52,6 +52,7 @@ import PincodeView from "./pages/PincodeView";
 import PincodeEdit from "./pages/PincodeEdit";
 import MarketSignals from "./pages/MarketSignals";
 import MarketSignalView from "./pages/MarketSignalView";
+import MarketPerformance from "./pages/MarketPerformance";
 
 function AppIndex() {
   const { user } = useAuth();
@@ -168,6 +169,7 @@ export default function App() {
           <Route element={<RequireCapability capability="get_market_signals" />}>
             <Route path="markets/signals" element={<MarketSignals />} />
             <Route path="markets/signals/:signalId" element={<MarketSignalView />} />
+            <Route path="markets/performance" element={<MarketPerformance />} />
           </Route>
         </Route>
       </Route>
