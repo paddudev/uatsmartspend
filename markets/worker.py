@@ -91,6 +91,16 @@ def run_requested():
         run_job(job, row_id)
 
 
+# Smallest first. Run one after another, never in parallel: building the training data for one
+# timeframe takes most of the free memory on this machine.
+TRAIN_ORDER = ("weekly", "daily", "hourly")
+
+
+def train_all():
+    for tf in TRAIN_ORDER:
+        run_job(f"train_{tf}")
+
+
 def run_all():
     for job in ("universe", "fundamentals"):
         run_job(job)
@@ -124,8 +134,8 @@ def main(argv=None):
     add("scan_hourly", day_of_week="mon-fri", hour="9-23", minute=20)
     add("scan_daily", day_of_week="mon-fri", hour=16, minute=15)
     add("scan_weekly", day_of_week="sat", hour=8, minute=0)
-    for tf in TIMEFRAMES:
-        add(f"train_{tf}", day_of_week="sun", hour=6, minute=0)
+    sched.add_job(train_all, CronTrigger(timezone=ist, day_of_week="sun", hour=6, minute=0), id="train_all",
+                  max_instances=1, coalesce=True, misfire_grace_time=600)
     sched.add_job(run_requested, "interval", seconds=30, id="requests", max_instances=1, coalesce=True)
     log.info("Markets worker started; Ctrl+C to stop")
     try:

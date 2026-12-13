@@ -117,7 +117,7 @@ FEATURE_ABLATION: dict[str, list[dict]] = {
 
 # A strong (trade-ready) cut-off must reach this out-of-sample win rate (target hit before
 # stop) with a positive average R per trade. At risk:reward 1.5 break-even is 40%.
-STRONG_MIN_WIN_RATE = 0.40
+STRONG_MIN_WIN_RATE = 0.45
 
 # Timeframes whose cards may also use the expected-R regressor (predicted profit per trade in
 # units of risk): it must expect a profit, and strong cards need a back-tested minimum. Training
