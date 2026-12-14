@@ -49,6 +49,7 @@ def _signal(sig, inst, detail: bool = False) -> dict:
         "backtest_win_rate": (sig.technicals or {}).get("backtest_win_rate"),
         "backtest_avg_r": (sig.technicals or {}).get("backtest_avg_r"),
         "backtest_calls": (sig.technicals or {}).get("backtest_calls"),
+        "backtest_days_to_win": (sig.technicals or {}).get("backtest_days_to_win"),
         "base_win_rate": (sig.technicals or {}).get("base_win_rate"),
         "expected_r": (sig.technicals or {}).get("expected_r"),
         "expected_profit": _expected_profit(sig),

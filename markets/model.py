@@ -56,7 +56,7 @@ def _samples_for(args):
         any_setup = False
         for action, name in SIDES:
             levels = trades.trade_levels(action, close, atr, analysis.levels)
-            outcome = trades.trade_outcome(df, t, action, *levels[:3], cfg["hold"]) if levels else None
+            outcome = trades.trade_exit(df, t, action, *levels[:3], cfg["hold"]) if levels else None
             if outcome is None:
                 feats[f"_setup_{name}"] = False
                 continue
@@ -65,6 +65,9 @@ def _samples_for(args):
             feats[f"_outcome_{name}"] = outcome[0]
             feats[f"_r_{name}"] = float(outcome[1])
             feats[f"_rr_{name}"] = levels[3]
+            # Trading days from entry to the target, for wins only (the card's "time to profit").
+            feats[f"_days_{name}"] = (float(trades.trading_days(df.index[t], df.index[outcome[2]]))
+                                      if outcome[0] == trades.WIN else np.nan)
         if any_setup:
             feats["_ts"] = df.index[t]
             rows.append(feats)
@@ -118,7 +121,8 @@ def side_data(data: pd.DataFrame, name: str) -> pd.DataFrame:
     sub = data[data[f"_setup_{name}"] == True]  # noqa: E712 (column holds True/False/NaN)
     return sub.assign(_win=(sub[f"_outcome_{name}"] == trades.WIN).astype(int),
                       _outcome=sub[f"_outcome_{name}"].astype(int),
-                      _r=sub[f"_r_{name}"].astype(float), _rr=sub[f"_rr_{name}"].astype(float))
+                      _r=sub[f"_r_{name}"].astype(float), _rr=sub[f"_rr_{name}"].astype(float),
+                      _days=sub[f"_days_{name}"].astype(float))
 
 
 def _r_target(sub: pd.DataFrame) -> pd.Series:
@@ -134,7 +138,14 @@ def _trade_stats(picked: pd.DataFrame, months: float) -> dict:
         "timeout_rate": float((picked["_outcome"] == trades.TIMEOUT).mean()) if n else None,
         "avg_r": float(picked["_r"].mean()) if n else None,
         "calls_per_month": float(n / months) if n and months else None,
+        "days_to_win": _median_days(picked),
     }
+
+
+def _median_days(picked: pd.DataFrame) -> float | None:
+    """Median trading days from entry to target over the winning trades (None without wins)."""
+    days = picked.loc[picked["_win"] == 1, "_days"].dropna() if "_days" in picked else pd.Series(dtype=float)
+    return float(days.median()) if len(days) else None
 
 
 def _threshold_table(oos: pd.DataFrame, months: float) -> list[dict]:
@@ -234,7 +245,7 @@ def walk_forward_side(sub: pd.DataFrame, gap: datetime.timedelta, features: list
             continue
         model = _new_model(params).fit(train[features], train["_win"])
         regressor = _new_regressor(params).fit(train[features], _r_target(train)) if with_regressor else None
-        parts.append(test[["_ts", "_win", "_outcome", "_r", "_rr"]].assign(
+        parts.append(test[["_ts", "_win", "_outcome", "_r", "_rr", "_days"]].assign(
             p_win=model.predict_proba(test[features])[:, 1],
             pred_r=regressor.predict(test[features]) if regressor is not None else 0.0))
         last = (model, regressor, test)
@@ -376,7 +387,7 @@ def expected_r(bundle: dict | None, action: int, feats: dict) -> float | None:
 
 
 def backtest_stats(bundle: dict, action: int, prob: float, exp_r: float | None = None) -> dict | None:
-    """Out-of-sample record of calls like this one: {"calls", "win_rate", "avg_r"}.
+    """Out-of-sample record of calls like this one: {"calls", "win_rate", "avg_r", "days_to_win"}.
 
     With a kept regressor, "like this one" also means at least the expected-R floor it clears."""
     side = bundle["sides"][action]
@@ -387,7 +398,8 @@ def backtest_stats(bundle: dict, action: int, prob: float, exp_r: float | None =
         rows = [r for r in side["table"] if r["threshold"] <= prob and r["signals"]]
     if not rows:
         return None
-    return {"calls": rows[-1]["signals"], "win_rate": rows[-1]["win_rate"], "avg_r": rows[-1]["avg_r"]}
+    return {"calls": rows[-1]["signals"], "win_rate": rows[-1]["win_rate"], "avg_r": rows[-1]["avg_r"],
+            "days_to_win": rows[-1].get("days_to_win")}
 
 
 def rule_probabilities(analysis) -> dict[int, float]:

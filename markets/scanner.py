@@ -168,6 +168,7 @@ def scan(db: Session, timeframe: str, update: bool = True) -> dict:
                         "backtest_win_rate": (stats or {}).get("win_rate"),
                         "backtest_avg_r": (stats or {}).get("avg_r"),
                         "backtest_calls": (stats or {}).get("calls"),
+                        "backtest_days_to_win": (stats or {}).get("days_to_win"),
                         "base_win_rate": sc.get("base_win_rate")},
             fundamentals=({"score": c["f_score"], "sentiment": fund.sentiment} if fund else None),
             generated_at=now, valid_until=valid_until, is_stale=0,

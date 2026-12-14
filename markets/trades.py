@@ -52,25 +52,38 @@ def trade_levels(action: int, close: float, atr: float, levels: dict):
 def trade_outcome(df: pd.DataFrame, t: int, action: int, entry: float, stop: float, target: float,
                   hold: int) -> tuple[int, float] | None:
     """(outcome, R multiple) of a trade entered at bar t's close; None without `hold` future bars."""
+    result = trade_exit(df, t, action, entry, stop, target, hold)
+    return result[:2] if result else None
+
+
+def trade_exit(df: pd.DataFrame, t: int, action: int, entry: float, stop: float, target: float,
+               hold: int) -> tuple[int, float, int] | None:
+    """(outcome, R multiple, position of the exit bar) of a trade entered at bar t's close."""
     if t + hold >= len(df):
         return None
     risk = abs(entry - stop)
     reward = abs(target - entry)
     future = df.iloc[t + 1: t + 1 + hold]
-    for o, h, low in zip(future["open"].to_numpy(), future["high"].to_numpy(), future["low"].to_numpy()):
+    for i, (o, h, low) in enumerate(zip(future["open"].to_numpy(), future["high"].to_numpy(), future["low"].to_numpy())):
+        exit_at = t + 1 + i
         if action == 1:
             if o <= stop:                         # gapped through the stop
-                return LOSS, (o - entry) / risk
+                return LOSS, (o - entry) / risk, exit_at
             if low <= stop:
-                return LOSS, -1.0
+                return LOSS, -1.0, exit_at
             if h >= target:
-                return WIN, reward / risk
+                return WIN, reward / risk, exit_at
         else:
             if o >= stop:
-                return LOSS, (entry - o) / risk
+                return LOSS, (entry - o) / risk, exit_at
             if h >= stop:
-                return LOSS, -1.0
+                return LOSS, -1.0, exit_at
             if low <= target:
-                return WIN, reward / risk
+                return WIN, reward / risk, exit_at
     last = float(future["close"].iloc[-1])
-    return TIMEOUT, action * (last - entry) / risk
+    return TIMEOUT, action * (last - entry) / risk, t + hold
+
+
+def trading_days(start, end) -> int:
+    """Weekdays from one bar's date to a later bar's date (0 when both fall on the same day)."""
+    return int(np.busday_count(pd.Timestamp(start).date(), pd.Timestamp(end).date()))

@@ -78,3 +78,21 @@ def test_trade_stats_table():
     assert table[0.6]["signals"] == 2 and table[0.6]["win_rate"] == 0.5 and table[0.6]["avg_r"] == 0.5
     combined = {(r["threshold"], r["min_r"]): r for r in model._combined_table(oos, months=1.0)}
     assert combined[(0.6, 0.5)]["signals"] == 1
+
+
+def test_trade_exit_reports_the_bar_that_hit_the_target():
+    df = bars([(100, 100, 100, 100), (100, 101, 99, 100), (100, 107, 99.5, 106), (106, 106, 106, 106)])
+    assert trades.trade_exit(df, 0, 1, 100, 98, 106, hold=3) == (trades.WIN, 3.0, 2)
+
+
+def test_trading_days_counts_weekdays_between_bars():
+    assert trades.trading_days(pd.Timestamp("2026-12-11 10:15"), pd.Timestamp("2026-12-11 14:15")) == 0
+    assert trades.trading_days(pd.Timestamp("2026-12-11"), pd.Timestamp("2026-12-14")) == 1   # Fri -> Mon
+    assert trades.trading_days(pd.Timestamp("2026-12-07"), pd.Timestamp("2026-12-21")) == 10
+
+
+def test_trade_stats_report_median_days_to_win():
+    picked = pd.DataFrame({"_win": [1, 1, 1, 0], "_outcome": [trades.WIN] * 3 + [trades.LOSS],
+                           "_r": [1.5, 1.5, 1.5, -1.0], "_days": [1.0, 3.0, 4.0, np.nan]})
+    assert model._trade_stats(picked, 1.0)["days_to_win"] == 3.0
+    assert model._trade_stats(picked.iloc[3:], 1.0)["days_to_win"] is None

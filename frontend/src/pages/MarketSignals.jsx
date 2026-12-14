@@ -62,6 +62,14 @@ function backtestSummary(metrics, timeframe) {
   return `${TIMEFRAME_LABEL[timeframe]} model back-test · ${side("buy", "BUY")} · ${side("short", "SHORT")}`;
 }
 
+// Median trading days from entry to target over the winning back-test trades like this card.
+function daysToWin(days) {
+  if (days == null) return null;
+  if (days < 1) return "Same trading day";
+  const n = Math.round(days);
+  return `~${n} trading ${n === 1 ? "day" : "days"}`;
+}
+
 // The card's "Back-test" line: how similar trades did on data the model never saw.
 function cardBacktest(signal) {
   const tf = signal.timeframe;
@@ -234,14 +242,8 @@ function SignalCard({ signal }) {
         ))}
       </Box>
 
-      {signal.backtest_win_rate != null && (
-        <Typography sx={{ fontSize: 11, color: "text.secondary" }}>
-          Won{" "}
-          <Box component="span" sx={{ fontWeight: 600, color: "text.primary" }}>
-            {formatPercent(signal.backtest_win_rate)}
-          </Box>{" "}
-          of {signal.backtest_calls.toLocaleString("en-IN")} similar trades
-        </Typography>
+      {daysToWin(signal.backtest_days_to_win) && (
+        <Typography sx={{ fontSize: 11, fontWeight: 600 }}>{daysToWin(signal.backtest_days_to_win)}</Typography>
       )}
 
       <Button
