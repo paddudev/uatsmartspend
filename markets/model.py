@@ -28,7 +28,8 @@ from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostin
 from sklearn.inspection import permutation_importance
 
 from markets import indicators, trades
-from markets.config import EXPECTED_MOVE_TIMEFRAMES, MODEL_DIR, STRONG_MIN_WIN_RATE, TIMEFRAMES
+from markets.config import (EXPECTED_MOVE_TIMEFRAMES, KEEP_SAVED_MODEL_DAYS, MODEL_DIR, STRONG_MIN_WIN_RATE,
+                            TIMEFRAMES)
 from markets.features import feature_names, features_at
 
 log = logging.getLogger(__name__)
@@ -282,7 +283,30 @@ def walk_forward(data: pd.DataFrame, gap: datetime.timedelta, features: list[str
     return metrics
 
 
-def train(frames: dict[str, pd.DataFrame], timeframe: str, contexts: dict) -> dict:
+def keep_saved_reason(saved: dict | None, new_thresholds: dict[int, float | None],
+                      now: datetime.datetime | None = None) -> str | None:
+    """Why the saved model should stay in place of a new one, or None to replace it.
+
+    The saved model stays only if it has a strong rule on more sides than the new one and is
+    younger than KEEP_SAVED_MODEL_DAYS; otherwise the fresher model wins even if it is weaker."""
+    if saved is None:
+        return None
+    trained = saved.get("trained_at")
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    if trained is None or now - trained > datetime.timedelta(days=KEEP_SAVED_MODEL_DAYS):
+        return None
+    old = {action for action, side in saved["sides"].items() if side.get("threshold") is not None}
+    new = {action for action, threshold in new_thresholds.items() if threshold is not None}
+    if len(new) >= len(old):
+        return None
+    lost = " or ".join(name for action, name in SIDES if action in old - new)
+    return f"the new model has no strong {lost} rule; kept the model trained {trained:%d %b %Y}, which has one"
+
+
+def train(frames: dict[str, pd.DataFrame], timeframe: str, contexts: dict, force: bool = False) -> dict:
+    """Trains and back-tests a model; saves it unless the saved one is better (see keep_saved_reason).
+
+    metrics["deployed"] says whether the new model was saved; force=True always saves it."""
     cfg = TIMEFRAMES[timeframe]
     data = build_dataset(frames, timeframe, contexts)
     if len(data) < 1000:
@@ -296,6 +320,14 @@ def train(frames: dict[str, pd.DataFrame], timeframe: str, contexts: dict) -> di
     metrics["features"] = "base" + "".join(f" + {g}" for g in FEATURE_GROUPS_ON.get(timeframe, ()))
     metrics["ablation"] = FEATURE_ABLATION.get(timeframe, [])
     metrics["hold_bars"] = cfg["hold"]
+    metrics["trained_on"] = {"from": str(data["_ts"].iloc[0]), "to": str(data["_ts"].iloc[-1]), "instruments": len(frames)}
+    path = model_path(timeframe)
+    reason = None if force else keep_saved_reason(load(timeframe), {a: metrics[n]["threshold"] for a, n in SIDES})
+    metrics["deployed"] = reason is None
+    if reason:
+        metrics["kept_reason"] = reason
+        log.warning("%s model not saved: %s", timeframe, reason)
+        return {"metrics": metrics, "path": str(path)}
     sides = {}
     for action, name in SIDES:
         sub, m = side_data(data, name), metrics[name]
@@ -307,10 +339,8 @@ def train(frames: dict[str, pd.DataFrame], timeframe: str, contexts: dict) -> di
             "base_win_rate": m.get("base_win_rate"),
         }
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    path = model_path(timeframe)
     joblib.dump({"version": BUNDLE_VERSION, "features": features, "sides": sides,
                  "trained_at": datetime.datetime.now(datetime.timezone.utc)}, path)
-    metrics["trained_on"] = {"from": str(data["_ts"].iloc[0]), "to": str(data["_ts"].iloc[-1]), "instruments": len(frames)}
     return {"metrics": metrics, "path": str(path)}
 
 

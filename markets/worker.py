@@ -3,6 +3,7 @@
     python -m markets.worker            run on the schedule below (and pick up "Refresh" requests)
     python -m markets.worker --once     run everything now: universe, fundamentals, training, scans
     python -m markets.worker --job scan_daily   run a single job now
+    python -m markets.worker --job train_hourly --force   save the new model even if the saved one is better
 
 It runs as its own process so API workers never duplicate jobs; the API only reads results.
 Schedule (IST):
@@ -33,28 +34,28 @@ log = logging.getLogger("markets.worker")
 JOBS = ("universe", "fundamentals", "train_hourly", "train_daily", "train_weekly", "scan_hourly", "scan_daily", "scan_weekly")
 
 
-def _train(db, timeframe: str) -> dict:
+def _train(db, timeframe: str, force: bool = False) -> dict:
     instruments = db.query(database_models.market_instruments).filter(database_models.market_instruments.is_active == 1).all()
     frames = data.history(timeframe, [i.yahoo_ticker for i in instruments])
-    result = model.train(frames, timeframe, context.build(timeframe, frames, instruments))
+    result = model.train(frames, timeframe, context.build(timeframe, frames, instruments), force=force)
     db.add(database_models.market_model_runs(timeframe=timeframe, metrics=result["metrics"], model_path=result["path"]))
     db.commit()
     return result["metrics"]
 
 
-def _dispatch(db, job: str) -> dict:
+def _dispatch(db, job: str, force: bool = False) -> dict:
     if job == "universe":
         return universe.sync_universe(db)
     if job == "fundamentals":
         return fundamentals.refresh(db)
     if job.startswith("train_"):
-        return _train(db, job.removeprefix("train_"))
+        return _train(db, job.removeprefix("train_"), force)
     if job.startswith("scan_"):
         return scanner.scan(db, job.removeprefix("scan_"))
     raise ValueError(f"Unknown job {job}")
 
 
-def run_job(job: str, job_row_id: int | None = None) -> dict | None:
+def run_job(job: str, job_row_id: int | None = None, force: bool = False) -> dict | None:
     db = session()
     row = db.get(database_models.market_jobs, job_row_id) if job_row_id else None
     if row is None:
@@ -64,7 +65,7 @@ def run_job(job: str, job_row_id: int | None = None) -> dict | None:
     db.commit()
     started = time.monotonic()
     try:
-        result = _dispatch(db, job)
+        result = _dispatch(db, job, force)
         row.status, row.detail = "done", {**(row.detail or {}), "result": result, "seconds": round(time.monotonic() - started)}
         log.info("%s done in %ds: %s", job, time.monotonic() - started, result)
         return result
@@ -114,13 +115,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--once", action="store_true", help="run every job now and exit")
     parser.add_argument("--job", choices=JOBS, help="run one job now and exit")
+    parser.add_argument("--force", action="store_true",
+                        help="with --job train_*: save the new model even if the saved one has more strong rules")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     logging.getLogger("yfinance").setLevel(logging.CRITICAL)
     database_models.Base.metadata.create_all(bind=engine)
 
     if args.job:
-        return 0 if run_job(args.job) is not None else 1
+        return 0 if run_job(args.job, force=args.force) is not None else 1
     if args.once:
         run_all()
         return 0

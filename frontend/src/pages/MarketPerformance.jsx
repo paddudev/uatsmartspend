@@ -400,6 +400,19 @@ function PerformanceBody({ perf }) {
 
   return (
     <Stack spacing={2.5}>
+      {perf.skipped_retrains?.length > 0 && (
+        <Alert severity="warning">
+          {perf.skipped_retrains.map((s) => (
+            <Typography key={s.trained_at} variant="body2">
+              Retrain on {formatDateTime(s.trained_at)} not used: {s.reason}.
+            </Typography>
+          ))}
+          <Typography variant="body2">
+            The figures below are for the model in use. To use a newer model anyway, run{" "}
+            <code>python -m markets.worker --job train_{timeframe} --force</code>.
+          </Typography>
+        </Alert>
+      )}
       <Alert severity="info">
         <Typography variant="body2">
           <strong>Trained {formatDateTime(perf.trained_at)}</strong>

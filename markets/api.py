@@ -153,9 +153,14 @@ def read_status(db: Session = Depends(get_db)):
                for j in jobs if j.status in ("requested", "running")]
     models = {}
     for run in db.query(database_models.market_model_runs).order_by(database_models.market_model_runs.id.desc()).all():
-        if run.timeframe not in models:
+        if run.timeframe not in models and _deployed(run):
             models[run.timeframe] = {"trained_at": run.trained_at, "metrics": run.metrics}
     return {"last_runs": last, "pending": pending, "models": models}
+
+
+def _deployed(run) -> bool:
+    """Whether a model run's model was saved (runs from before the flag existed always were)."""
+    return (run.metrics or {}).get("deployed", True)
 
 
 @router.get("/performance")
@@ -163,13 +168,17 @@ def read_performance(timeframe: str = "daily", db: Session = Depends(get_db)):
     """Back-test metrics of the latest model run for one timeframe (all measured out of sample)."""
     if timeframe not in TIMEFRAMES:
         raise HTTPException(status_code=400, detail=f"Unknown timeframe {timeframe}")
-    run = (db.query(database_models.market_model_runs)
-           .filter(database_models.market_model_runs.timeframe == timeframe)
-           .order_by(database_models.market_model_runs.id.desc()).first())
+    runs = (db.query(database_models.market_model_runs)
+            .filter(database_models.market_model_runs.timeframe == timeframe)
+            .order_by(database_models.market_model_runs.id.desc()).all())
+    run = next((r for r in runs if _deployed(r)), None)
     if run is None:
         raise HTTPException(status_code=404, detail=f"The {timeframe} model hasn't been trained yet")
+    # Retrains after the model in use whose model wasn't saved because the saved one was better.
+    skipped = [{"trained_at": r.trained_at, "reason": r.metrics.get("kept_reason")}
+               for r in runs if r.id > run.id and not _deployed(r)]
     cfg = TIMEFRAMES[timeframe]
-    return {"timeframe": timeframe, "trained_at": run.trained_at, "metrics": run.metrics,
+    return {"timeframe": timeframe, "trained_at": run.trained_at, "metrics": run.metrics, "skipped_retrains": skipped,
             "label": {"hold_bars": cfg["hold"], "min_risk_reward": MIN_RISK_REWARD,
                       "min_win_rate": STRONG_MIN_WIN_RATE}}
 

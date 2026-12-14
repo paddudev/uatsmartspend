@@ -119,6 +119,11 @@ FEATURE_ABLATION: dict[str, list[dict]] = {
 # stop) with a positive average R per trade. At risk:reward 1.5 break-even is 40%.
 STRONG_MIN_WIN_RATE = 0.45
 
+# A retrain whose model has a strong rule on fewer sides than the saved model is not saved
+# (model.keep_saved_reason), unless the saved model is older than this: past it the fresher
+# model wins so a lucky old model can't block retrains forever. --force always saves.
+KEEP_SAVED_MODEL_DAYS = 28
+
 # Timeframes whose cards may also use the expected-R regressor (predicted profit per trade in
 # units of risk): it must expect a profit, and strong cards need a back-tested minimum. Training
 # tests both rules against the same win-rate bar every run and keeps the regressor for a side only
