@@ -16,6 +16,8 @@ import LocationCityIcon from "@mui/icons-material/LocationCity";
 import MarkunreadMailboxIcon from "@mui/icons-material/MarkunreadMailbox";
 import ShowChartIcon from "@mui/icons-material/ShowChart";
 import CandlestickChartIcon from "@mui/icons-material/CandlestickChart";
+import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
+import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 
 // Each leaf's `capability` must match a capabilitymaster.name the user's
 // usergroup can be granted (e.g. "get_user"). A leaf with no `capability`
@@ -54,6 +56,13 @@ export const navItems = [
     icon: <ShowChartIcon />,
     children: [
       { label: "Trade Signals", to: "/app/markets/signals", icon: <CandlestickChartIcon />, capability: "get_market_signals" },
+    ],
+  },
+  {
+    label: "Cody",
+    icon: <SmartToyOutlinedIcon />,
+    children: [
+      { label: "Cody Training", to: "/app/cody/training", icon: <SchoolOutlinedIcon />, capability: "manage_cody" },
     ],
   },
   {

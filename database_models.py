@@ -225,3 +225,70 @@ class market_jobs(Base):
     detail = Column(JSONB, nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     finished_at = Column(DateTime(timezone=True), nullable=True)
+
+class market_signal_history(Base):
+    """Every card a scan produced, kept after the next scan replaces it, and later scored:
+    did the target or the stop come first within the hold period (markets.trades.trade_outcome)."""
+    __tablename__ = "market_signal_history"
+    __table_args__ = (UniqueConstraint("instrument_fk", "timeframe", "action", "bar_time", name="uq_signal_history_setup"),)
+    id = Column(Integer, primary_key=True, index=True)
+    instrument_fk = Column(Integer, ForeignKey("market_instruments.id"), nullable=False, index=True)
+    timeframe = Column(String, nullable=False, index=True)
+    action = Column(String, nullable=False)                  # BUY | SHORT
+    tier = Column(String, nullable=False)                    # strong | watchlist
+    confidence = Column(Float, nullable=False)
+    entry = Column(Float, nullable=False)
+    stop_loss = Column(Float, nullable=False)
+    target = Column(Float, nullable=False)
+    risk_reward = Column(Float, nullable=False)
+    expected_r = Column(Float, nullable=True)
+    backtest_win_rate = Column(Float, nullable=True)
+    hold_bars = Column(Integer, nullable=False)
+    bar_time = Column(String, nullable=False)                # ISO time of the bar the signal was made on (entry at its close)
+    generated_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    outcome = Column(String, nullable=True)                  # None (pending) | win | loss | timeout | unavailable
+    r_multiple = Column(Float, nullable=True)                # profit in units of risk (entry to stop)
+    return_pct = Column(Float, nullable=True)                # profit as a share of the entry price
+    evaluated_at = Column(DateTime(timezone=True), nullable=True)
+
+class cody_conversations(Base):
+    """One chat with Cody. A user has at most one active conversation (is_active=1)."""
+    __tablename__ = "cody_conversations"
+    id = Column(Integer, primary_key=True, index=True)
+    user_fk = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    is_active = Column(Integer, nullable=False, default=1, server_default="1")
+    started_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    last_used_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+class cody_messages(Base):
+    """A question to Cody and its reply; also the review queue for training Cody."""
+    __tablename__ = "cody_messages"
+    id = Column(Integer, primary_key=True, index=True)
+    conversation_fk = Column(Integer, ForeignKey("cody_conversations.id"), nullable=False, index=True)
+    user_fk = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    text = Column(Text, nullable=False)
+    intent = Column(String, nullable=True)               # what Cody understood (None = not understood)
+    confidence = Column(Float, nullable=True)
+    details = Column(JSONB, nullable=True)               # extracted period, category, ...
+    answer = Column(JSONB, nullable=False)               # {text, table, link, suggestions}
+    feedback = Column(Integer, nullable=True)            # 1 thumbs up, -1 thumbs down
+    reviewed_intent = Column(String, nullable=True)      # correct intent set by a reviewer
+    review_status = Column(String, nullable=True)        # None | labelled | unsupported | ignored
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    reviewed_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    reviewed_at = Column(DateTime(timezone=True), nullable=True)
+
+class cody_model_runs(Base):
+    """One retraining of Cody's intent classifier, kept or not."""
+    __tablename__ = "cody_model_runs"
+    id = Column(Integer, primary_key=True, index=True)
+    trained_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    trigger = Column(String, nullable=False)              # manual | weekly | cli
+    requested_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    saved = Column(Integer, nullable=False, default=0)   # 1 = became the live model
+    reason = Column(String, nullable=True)                # why it was or wasn't saved
+    examples = Column(Integer, nullable=True)             # training rows in all
+    reviewed_examples = Column(Integer, nullable=True)    # of which came from reviewed user questions
+    accuracy = Column(Float, nullable=True)               # cross-validated, all rows
+    macro_f1 = Column(Float, nullable=True)
+    metrics = Column(JSONB, nullable=True)                # per-intent F1, mistakes, before/after

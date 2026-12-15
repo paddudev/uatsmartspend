@@ -1,0 +1,85 @@
+# "How do I ..." questions about using SmartSpend. The classifier only decides that the user
+# wants instructions; the matching article is then found in cody/help/*.md, so a new help
+# article needs no new examples here.
+intents:
+- name: how_to
+  label: How do I ...?
+  sample: how do i reset my profile
+  examples:
+  - how do i change my profile photo
+  - how can i update my email
+  - how to edit my profile
+  - steps to update my profile
+  - where can i change my name
+  - i want to reset my profile what are the steps
+  - how do i change my password
+  - i forgot my password
+  - how to reset password
+  - can't log in forgot password
+  - how do i add a transaction
+  - how to add an expense
+  - where do i enter my spending
+  - how do i record a purchase
+  - how to edit a transaction
+  - how do i delete a transaction
+  - how do i upload a bill
+  - how to scan a receipt
+  - can i upload a pdf bill
+  - what happens after i upload a bill
+  - how to add a new category
+  - where do i create categories
+  - how do i add a product or service
+  - how do i see spending by category
+  - where is the category report
+  - how to switch to dark mode
+  - how do i turn on dark mode
+  - how do i log out
+  - how to sign out
+  - how do i read the market signals page
+  - what does strong signal mean
+  - what is a watchlist card
+  - what is risk reward
+  - what does stop loss mean on a card
+  - how is the win rate calculated
+  - where can i see model performance
+  - how do i refresh market signals
+  - how do i create a new user
+  - how to add a user group
+  - how do i give someone access
+  - why can't i see a page
+  - access restricted what does it mean
+  - where do i find my transactions
+  - how do i filter transactions by date
+  - how to export the report
+  - how do i add a country state or pincode
+  - steps to change my location
+  - guide me to update my address details
+  - explain how to use bill upload
+  - what is the procedure to change my username
+  - what's a watchlist
+  - what is a strong signal
+  - what does won 40% of similar trades mean
+  - what is expected profit on a card
+  - what does the hold period mean
+  - what is the performance page
+  - what does access restricted mean
+  - i can't open the market page
+  - why is the reports menu missing
+  - how do i give my colleague access to reports
+  - how to grant permission to a user
+  - what does ai classified mean
+  - what is need review on a bill
+  - what is a common master
+  - where do i set my pincode
+  - can i change my username
+  - is there a way to export transactions
+  - how to download the category report as pdf
+  - where is the logout button
+  - how do i collapse the sidebar
+  - can i delete my profile photo
+  - how to remove my picture
+  - how to reset my account
+  - what do i do if i forgot my password
+  - help me update my profile
+  - show me how to add expense
+  - where do i add income

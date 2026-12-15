@@ -1,0 +1,65 @@
+# Everyday words Cody maps to SmartSpend categories. A word may cover several categories; names
+# that don't exist in Category Master are ignored. Edit freely, no retraining needed.
+category_words:
+  food: [Groceries, Dine In, Dine Out]
+  eating out: [Dine Out]
+  restaurant: [Dine Out]
+  restaurants: [Dine Out]
+  grocery: [Groceries]
+  health: [Clinic, Hospital, Medical]
+  healthcare: [Clinic, Hospital, Medical]
+  doctor: [Clinic, Hospital]
+  medicine: [Medical]
+  medicines: [Medical]
+  travel: [Commute, Vacation]
+  transport: [Commute]
+  holiday: [Vacation]
+  holidays: [Vacation]
+  trip: [Vacation]
+  bills: [Electricity, Internet, Gas]
+  utilities: [Electricity, Internet, Gas]
+  power: [Electricity]
+  wifi: [Internet]
+  broadband: [Internet]
+  gym: [Fitness]
+  school: [School Fees]
+  education: [School Fees]
+  emi: [Loan]
+  rent: [Society Maintenance]
+  maintenance: [Society Maintenance]
+  investments: [Equity, Mutual Fund]
+  stocks: [Equity]
+  shares: [Equity]
+  mf: [Mutual Fund]
+
+# Words that look like a category name to the spelling matcher but aren't one.
+not_categories: [spend, spent, spending, money, much, total, month, year, last, what, which, with,
+  highest, lowest, most, least, category, categories, show, list, give, purchases, purchase, compare,
+  expenses, expense, transactions, transaction, income, earned, during, where, from, between, biggest,
+  largest, many, this, that, over, trend, monthly, breakdown, split, about, today, week]
+
+# Everyday names for market instruments (matched as whole words), mapped to their symbol.
+stock_aliases:
+  sbi: SBIN
+  state bank: SBIN
+  l&t: LT
+  larsen: LT
+  m&m: M&M
+  mahindra and mahindra: M&M
+  airtel: BHARTIARTL
+  maruti: MARUTI
+  hdfc bank: HDFCBANK
+  icici bank: ICICIBANK
+  kotak: KOTAKBANK
+  infosys: INFY
+  wipro: WIPRO
+  crude: CRUDEOIL
+  crude oil: CRUDEOIL
+  natural gas: NATURALGAS
+  gold: GOLD
+  silver: SILVER
+  copper: COPPER
+
+# Symbols that are also everyday words: matched only through a name or alias, never on their own.
+ambiguous_symbols: [ace, idea, oil, one, max, sun, power, bank, best, top, buy, now, any, all, win, rate,
+  model, today, good, care, life, home, star, hero, prime, info, tech, happy, delta, route, cube, engine]

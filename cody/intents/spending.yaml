@@ -1,0 +1,207 @@
+# Questions about the signed-in user's own spending and income (cody/handlers/spending.py).
+# Periods, categories and "income vs spending" are picked out by cody/extract.py, so examples
+# should vary those freely; what matters here is the *kind* of question.
+intents:
+- name: spending_top_category
+  label: Top category
+  sample: which category was highest for 2025
+  examples:
+  - which category was highest for year 2025
+  - what was my top spending category this year
+  - where did i spend the most last month
+  - which category did i spend most on in 2024
+  - my biggest expense category
+  - top category in march
+  - highest category last year
+  - what category takes most of my money
+  - which category costs me the most
+  - where does most of my money go
+  - which category had the highest spending in q1
+  - what did i spend the most on this month
+  - most expensive category in 2026
+  - which category was the lowest last year
+  - least spending category this year
+  - where did i spend the least
+  - which was my top income source this year
+  - which category earned me the most in 2025
+  - highest spend category for fy 2024-25
+  - what is my number one expense
+  - top expense head last quarter
+  - category with maximum spending in september
+  - which category is eating my budget
+  - where am i spending the most money
+  - which category was highest in the last 6 months
+  - which category did i spend the most on
+  - top spending area this year
+  - biggest category of expense last month
+  - which category is the highest
+  - in which category was my spending highest in 2025
+- name: spending_by_category
+  label: Spending by category
+  sample: show my spending by category this year
+  examples:
+  - show my expenses by category
+  - spending by category for 2025
+  - category wise breakdown last month
+  - break down my spending by category
+  - category wise spending this year
+  - split my expenses into categories
+  - give me a breakdown of my expenses in march
+  - how is my spending spread across categories
+  - list all categories with amounts
+  - how much did i spend in each category last year
+  - category totals for q2
+  - show category wise summary for august
+  - what are my expenses per category
+  - breakup of my spending in 2026
+  - show me where my money went by category
+  - my income by category this year
+  - income breakdown by source
+  - expense distribution by category
+  - all category amounts for last 3 months
+  - category split of last month's spending
+  - pie of my spending categories
+  - per category expense report
+  - spending in every category this year
+- name: spending_total
+  label: How much spent
+  sample: how much did i spend last month
+  examples:
+  - how much did i spend last month
+  - what is my total spending this year
+  - total expenses in 2024
+  - how much money did i spend in march
+  - what did i spend in 2025
+  - my total spend for q1
+  - how much have i spent so far this year
+  - total spending this month
+  - how much did i spend yesterday
+  - how much did i spend this week
+  - what is my income this year
+  - how much did i earn last year
+  - total income in august
+  - how much salary did i receive this year
+  - how much did i save this year
+  - what are my savings last month
+  - income vs expenses this year
+  - net savings in 2025
+  - did i spend more than i earned last month
+  - what is my average monthly spending
+  - total outflow in fy 2024-25
+  - how much money went out in september
+  - sum of all my expenses
+  - overall spending till date
+  - what's my balance after expenses this year
+  - how much have i spent in the last 30 days
+  - how much did i spend on groceries last month
+  - how much did i spend on food
+  - what did i spend on travel this year
+  - how much on dine out in march
+  - groceries spending last month
+  - how much did electricity cost me in 2025
+  - total spent on school fees this year
+  - how much went on medical last year
+  - what's my internet bill total this year
+  - how much did i pay for insurance
+  - money spent on vacation in 2024
+  - how much on fitness this month
+  - spending on commute in the last 3 months
+  - how much did i spend on gifts in december
+  - how much have i paid towards loan this year
+  - how much on nanny last quarter
+  - my fuel and gas expenses this year
+  - how much did i spend eating out
+  - total health expenses this year
+  - how much equity income did i get
+  - how much did i get from mutual funds
+  - spend on society maintenance in fy 2025-26
+  - cost of groceries this month
+  - how much do i spend on restaurants
+- name: spending_trend
+  label: Month by month
+  sample: show my monthly spending trend
+  examples:
+  - show my monthly spending trend
+  - month by month spending this year
+  - how has my spending changed over the months
+  - monthly expenses for 2025
+  - which month did i spend the most
+  - which month had the highest expenses last year
+  - which month was my lowest spending
+  - spending per month in the last 6 months
+  - trend of my groceries spending
+  - how is my dine out spending trending
+  - monthly income trend
+  - show my expenses month wise
+  - plot my spending over time
+  - is my spending going up
+  - monthly breakdown of my expenses
+  - how much did i spend each month this year
+  - month on month spending
+  - spending history by month
+  - which month did i earn the most
+  - my expenses over the last 12 months
+  - what was my spending like each month
+  - show spending month wise for groceries
+  - monthly totals for this year
+  - which month in 2025 was most expensive
+  - chart my expenses by month
+  - how did my monthly spending move in the last 6 months
+  - month wise income this year
+  - give me a monthly report of expenses
+- name: top_transactions
+  label: Biggest purchases
+  sample: what were my biggest purchases this year
+  examples:
+  - what were my biggest purchases
+  - show my top 5 expenses last month
+  - largest transactions this year
+  - my most expensive purchases in 2025
+  - top 10 transactions in march
+  - biggest spends in the last 3 months
+  - what are the largest payments i made
+  - list my transactions above the rest
+  - highest single expense this year
+  - what was my biggest grocery bill
+  - top 3 dine out bills
+  - show the biggest transactions in q1
+  - largest income entries this year
+  - my smallest expenses last month
+  - which purchase cost the most
+  - show my costliest transactions
+  - big ticket expenses this year
+  - top purchases in august
+  - five biggest expenses last year
+  - what did i spend big on recently
+- name: compare_periods
+  label: Compare periods
+  sample: compare my spending 2025 vs 2024
+  examples:
+  - compare my spending 2025 vs 2024
+  - compare this month with last month
+  - did i spend more this year than last year
+  - how does march compare to february
+  - 2025 versus 2024 expenses
+  - am i spending more than last month
+  - compare q1 and q2 spending
+  - spending this month vs last month
+  - did my expenses go down compared to last year
+  - compare my income 2025 and 2024
+  - how much more did i spend in august than july
+  - difference between this year and last year spending
+  - compare groceries spending this year vs last year
+  - has my dine out spending increased
+  - is my spending higher than before
+  - compare last 3 months with the 3 months before
+  - year over year spending change
+  - month over month comparison
+  - compare fy 2024-25 with fy 2023-24
+  - did i spend less in september than august
+  - this year vs last year
+  - march vs april spending
+  - how did i do compared to last month
+  - compare my expenses between june and july
+  - is this month better than last month
+  - spent more or less than last year
+  - compare 2026 with 2025
+  - how much did my spending change from last year

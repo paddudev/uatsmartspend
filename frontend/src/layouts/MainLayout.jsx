@@ -29,6 +29,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import { useAuth } from "../auth/AuthContext";
 import { useColorMode } from "../theme/ColorModeContext";
 import { getVisibleNavItems } from "../navConfig";
+import CodyLauncher from "../components/cody/CodyLauncher";
 import logoLight from "../assets/smartspend-logo-light.png";
 import logoDark from "../assets/smartspend-logo-dark.png";
 
@@ -458,6 +459,8 @@ export default function MainLayout() {
         </Stack>
         <Box sx={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12 }}>v{APP_VERSION}</Box>
       </Box>
+
+      <CodyLauncher top={NAVBAR_HEIGHT + 8} />
     </Box>
   );
 }

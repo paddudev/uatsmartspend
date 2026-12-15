@@ -30,7 +30,7 @@ import numpy as np
 from sqlalchemy.orm import Session
 
 import database_models
-from markets import context, data, indicators, model, trades
+from markets import context, data, history, indicators, model, trades
 from markets.config import MIN_CONFIDENCE, TECHNICAL_WEIGHT, TIMEFRAMES
 from markets.features import features_at
 
@@ -183,8 +183,14 @@ def scan(db: Session, timeframe: str, update: bool = True) -> dict:
     db.query(database_models.market_signals).filter(database_models.market_signals.timeframe == timeframe).delete()
     db.add_all(cards)
     db.commit()
+    try:
+        recorded = history.record(db, cards)     # kept after the next scan replaces them, then scored
+    except Exception:
+        log.exception("Could not record %s signals in the history", timeframe)
+        db.rollback()
+        recorded = None
     return {"timeframe": timeframe, "scanned": scanned, "signals": len(cards),
             "strong": sum(c.tier == "strong" for c in cards), "watchlist": sum(c.tier == "watchlist" for c in cards),
             "buy": sum(c.action == "BUY" for c in cards), "short": sum(c.action == "SHORT" for c in cards),
-            "skipped_stale": skipped_stale, "model": "ml" if bundle else "rules",
+            "skipped_stale": skipped_stale, "model": "ml" if bundle else "rules", "history_added": recorded,
             "thresholds": {"buy": side_cfg(1)["threshold"], "short": side_cfg(-1)["threshold"]}}

@@ -1,0 +1,129 @@
+# Questions about Market Signals (cody/handlers/markets.py). Stock names, timeframe (hourly,
+# daily, weekly) and buy/short are picked out by the handler, so vary them freely here.
+intents:
+- name: current_signals
+  label: Today's signals
+  sample: any strong buy signals today
+  examples:
+  - any strong buy signals today
+  - what are the current trade signals
+  - show me today's signals
+  - which stocks should i buy today
+  - which stock will go up tomorrow
+  - give me stock tips
+  - best stock to buy this week
+  - which stock should i buy now
+  - any short selling ideas
+  - what should i short today
+  - list the strong signals
+  - show the watchlist
+  - hourly signals
+  - any intraday calls
+  - weekly buy signals
+  - what does the scanner say today
+  - top trade ideas right now
+  - any good trades today
+  - which stocks are bullish today
+  - which stocks look bearish
+  - what are the daily signals
+  - do we have any strong calls
+  - show me buy calls
+  - market signals for today
+  - any commodity signals
+  - what are the top picks
+- name: signal_detail
+  label: About one stock
+  sample: what about reliance
+  examples:
+  - should i buy reliance
+  - is there a signal on infosys
+  - tell me about tcs
+  - what about hdfc bank
+  - any call on sbi
+  - what is the target for itc
+  - what's the stop loss for tata motors
+  - show the signal for wipro
+  - is gold a buy
+  - is there a short on adani ports
+  - why is maruti on the watchlist
+  - what is the entry price for titan
+  - details of the bharti airtel signal
+  - should i sell l&t
+  - is crude oil bullish
+  - what does the model say about bajaj finance
+  - give me the card for asian paints
+  - reliance signal details
+  - how did the last signal on infosys do
+  - what is the risk reward on sun pharma
+  - what about tcs
+  - and infosys
+  - signal for reliance
+  - is there a call on this stock
+  - what's the view on hdfc bank
+  - any signal on icici bank
+  - show me the card for sbi
+  - is axis bank a buy or sell
+  - what is the setup on tata steel
+  - why is there a short on vedanta
+  - stop loss and target for maruti
+  - entry stop and target for titan
+  - does the model like infosys
+  - buy or sell bajaj auto
+  - what's happening with adani enterprises
+  - is silver a short
+  - copper signal
+  - natural gas call
+- name: model_win_rate
+  label: Model win rate
+  sample: what is the win rate of the daily model
+  examples:
+  - what is the win rate of the daily model
+  - how accurate are the signals
+  - how often do strong signals win
+  - what is the hourly model success rate
+  - how good is the weekly model
+  - can i trust these signals
+  - what's the hit rate of buy calls
+  - how accurate is the short model
+  - what percentage of signals hit the target
+  - model performance
+  - back test results
+  - how reliable are the trade signals
+  - win rate of strong calls
+  - success ratio of the signals
+  - how many calls win
+  - how well has the model done live
+  - what is the break even win rate
+  - show me the model accuracy
+  - how accurate is the model
+  - what's the accuracy of trade signals
+  - how often are the calls right
+  - win percentage of the hourly model
+  - is the daily model any good
+  - how many signals actually work
+  - what's the strike rate
+  - model hit ratio
+- name: best_past_signals
+  label: Best past signals
+  sample: which stock could have given the highest profit
+  examples:
+  - which stock could have given highest profit
+  - which win stock could have give we higest profit
+  - best performing signal last month
+  - which signal made the most money
+  - top winning trades this month
+  - which call gave the best return
+  - what were the most profitable signals
+  - biggest winners from the signals
+  - which signals hit their target
+  - how did last week's signals do
+  - worst signal last month
+  - which trade lost the most
+  - show past signal results
+  - how did the signals perform in november
+  - which stock earned the most from our signals
+  - best trades in the last 3 months
+  - top 5 profitable calls
+  - which buy call did best
+  - results of previous signals
+  - did yesterday's signals work

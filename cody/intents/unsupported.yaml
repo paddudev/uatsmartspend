@@ -1,0 +1,51 @@
+# Questions Cody recognises but can't answer, or that are outside SmartSpend. Cody says so
+# instead of guessing, and the question lands in the training review queue. When an intent
+# that answers some of these is added, move those examples to it.
+intents:
+- name: unsupported
+  label: Something else
+  sample: what's the weather today
+  examples:
+  - tell me a joke
+  - who won the cricket match
+  - what is the capital of france
+  - write me a poem
+  - what's the news today
+  - book a flight
+  - translate this to hindi
+  - what time is it
+  - play some music
+  - what is the price of gold
+  - delete all my transactions
+  - add 500 rupees to food
+  - change my password to abc123
+  - send me an email
+  - what is bitcoin price
+  - what is nifty today
+  - what is the weather in mumbai
+  - who is the prime minister
+  - calculate 25 percent of 400
+  - what is 2 plus 2
+  - remind me to pay rent
+  - set a budget for food
+  - open youtube
+  - set a budget for groceries
+  - predict my spending next month
+  - will i overspend this month
+  - what is the inflation rate
+  - how much tax do i owe
+  - what is my credit score
+  - transfer money to my wife
+  - pay my electricity bill
+  - what is my bank balance
+  - how much is in my savings account
+  - what is the sensex today
+  - what is the nifty level
+  - open a demat account
+  - place a buy order for tcs
+  - what is the share price of reliance right now
+  - how do mutual funds work
+  - explain options trading
+  - what is the repo rate
+  - will the market crash
+  - best mutual fund to invest in

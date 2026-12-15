@@ -1,0 +1,145 @@
+# Cody intents: example phrasings teach the classifier what each kind of question looks like.
+# To teach Cody a new phrasing, add it under `examples` (lower or mixed case, any punctuation);
+# the model retrains itself the next time Cody starts. See cody/README.md.
+intents:
+- name: greeting
+  label: Say hello
+  sample: hi cody
+  examples:
+  - hello
+  - hey
+  - hi
+  - hi there
+  - hello cody
+  - hey cody
+  - good morning
+  - good afternoon
+  - good evening
+  - namaste
+  - yo
+  - hiya
+  - greetings
+  - hello there
+  - hey there how are you
+  - how are you
+  - how are you doing
+  - what's up
+  - hey hi
+  - hello hello
+  - hi cody how are you
+  - hey buddy
+  - hello friend
+  - hi good morning
+  - morning
+  - evening
+  - hey cody good morning
+  - hii
+  - helloo
+  - heya
+  - sup
+- name: thanks
+  label: Thanks
+  sample: thank you
+  examples:
+  - thanks
+  - thanks a lot
+  - thank you so much
+  - thx
+  - ty
+  - great thanks
+  - cool thanks
+  - that helped
+  - that was helpful
+  - awesome
+  - perfect
+  - nice
+  - ok got it
+  - got it thanks
+  - understood
+  - appreciate it
+  - many thanks
+  - thank you cody
+  - thanks for the help
+  - thanks buddy
+  - great
+  - super
+  - excellent
+  - brilliant
+  - that's great
+  - thank u
+  - tnx
+  - thanks!!
+  - much appreciated
+  - great help
+  - very helpful
+  - good job
+  - well done
+  - ok thanks
+  - okay thank you
+- name: goodbye
+  label: Say goodbye
+  sample: bye
+  examples:
+  - goodbye
+  - bye bye
+  - see you
+  - see you later
+  - catch you later
+  - that's all
+  - that is all for now
+  - nothing else
+  - i'm done
+  - good night
+  - talk later
+  - ok bye
+  - cya
+  - exit
+  - close
+  - bye cody
+  - goodbye cody
+  - see ya
+  - later
+  - i'm leaving
+  - gotta go
+  - logging off
+  - see you tomorrow
+  - bye for now
+  - take care
+  - have a nice day
+  - that's it thanks bye
+- name: capabilities
+  label: What can you do?
+  sample: what can you do
+  examples:
+  - what can you help me with
+  - what do you do
+  - who are you
+  - what are you
+  - what is cody
+  - help
+  - help me
+  - i need help
+  - what questions can i ask
+  - what can i ask you
+  - show me what you can do
+  - how do i use you
+  - how can you help
+  - what are your features
+  - are you a bot
+  - are you human
+  - menu
+  - options
+  - list of things you can answer
+  - what do you know
+  - what can cody do
+  - what kind of questions do you answer
+  - can you help me
+  - what help is available
+  - tell me about yourself
+  - introduce yourself
+  - what are you able to do
+  - how does this chat work
+  - what is this assistant
+  - show options
+  - what topics do you cover
+  - abilities

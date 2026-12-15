@@ -303,7 +303,7 @@ export default function Transactions() {
           size="medium"
           onClick={scrollToTop}
           aria-label="Go to top"
-          sx={{ position: "fixed", bottom: 24, right: 24 }}
+          sx={{ position: "fixed", bottom: 96, right: 28 }}
         >
           <KeyboardArrowUpIcon />
         </Fab>

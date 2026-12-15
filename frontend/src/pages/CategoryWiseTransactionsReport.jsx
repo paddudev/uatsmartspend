@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Alert,
   Button,
@@ -29,14 +30,20 @@ function defaultFromDate() {
   return toIsoDate(new Date(today.getFullYear(), today.getMonth(), 1));
 }
 
+function validIsoDate(value) {
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
+
 function defaultToDate() {
   return toIsoDate(new Date());
 }
 
 export default function CategoryWiseTransactionsReport() {
   const { user } = useAuth();
-  const [fromDate, setFromDate] = useState(defaultFromDate);
-  const [toDate, setToDate] = useState(defaultToDate);
+  // ?from=YYYY-MM-DD&to=YYYY-MM-DD opens the report on a given range (used by Cody's links).
+  const [searchParams] = useSearchParams();
+  const [fromDate, setFromDate] = useState(() => validIsoDate(searchParams.get("from")) || defaultFromDate());
+  const [toDate, setToDate] = useState(() => validIsoDate(searchParams.get("to")) || defaultToDate());
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");

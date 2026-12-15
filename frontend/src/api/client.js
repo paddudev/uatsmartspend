@@ -22,9 +22,23 @@ export function toAliasUrl(url) {
   return url;
 }
 
+// The login token is saved with the user (AuthContext). Endpoints that check it (e.g. Cody)
+// take the user from the token, never from what the page sends.
+function storedToken() {
+  try {
+    return JSON.parse(localStorage.getItem("smartspend_user") || "null")?.token || null;
+  } catch {
+    return null;
+  }
+}
+
 apiClient.interceptors.request.use((config) => {
   if (config.url) {
     config.url = toAliasUrl(config.url);
+  }
+  const token = storedToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });

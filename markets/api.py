@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 import database_models
+from auth import user_capabilities
 from database import session
 from markets import data, indicators, patterns
 from markets.config import MIN_RISK_REWARD, STRONG_MIN_WIN_RATE, TIMEFRAMES
@@ -190,22 +191,11 @@ def list_sectors(db: Session = Depends(get_db)):
     return sorted(r[0] for r in rows if r[0])
 
 
-def _user_capabilities(user_id: int, db: Session) -> set[str]:
-    user = db.get(database_models.User, user_id)
-    if not user or not user.usergroup_fk:
-        return set()
-    group = db.get(database_models.usergroup, user.usergroup_fk)
-    ids = ((group.capabilitymaster_fk or {}).get("capability_ids", [])) if group else []
-    if not ids:
-        return set()
-    return {r.name for r in db.query(database_models.capabilitymaster).filter(database_models.capabilitymaster.id.in_(ids)).all()}
-
-
 @router.post("/refresh")
 def request_refresh(job: str, userid_fk: int, db: Session = Depends(get_db)):
     if job not in REFRESH_JOBS:
         raise HTTPException(status_code=400, detail=f"job must be one of {', '.join(REFRESH_JOBS)}")
-    if "manage_market_signals" not in _user_capabilities(userid_fk, db):
+    if "manage_market_signals" not in user_capabilities(userid_fk, db):
         raise HTTPException(status_code=403, detail="manage_market_signals capability required")
     already = db.query(database_models.market_jobs).filter(
         database_models.market_jobs.job == job, database_models.market_jobs.status.in_(("requested", "running"))).first()
