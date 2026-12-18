@@ -2,6 +2,7 @@ import base64
 import calendar
 import datetime
 import ipaddress
+import os
 import re
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Query
@@ -27,7 +28,8 @@ app = FastAPI(**({"docs_url": None, "redoc_url": None, "openapi_url": None} if I
 # Added before CORS so CORS stays outermost and its headers also reach alias 404 responses.
 app.add_middleware(AliasMiddleware, block_real_paths=IS_PRODUCTION)
 app.add_middleware(CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    # Comma-separated, e.g. https://smartspend.example.com; behind Nginx the page and /api share one origin.
+    allow_origins=[o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

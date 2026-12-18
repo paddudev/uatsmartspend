@@ -1,0 +1,23 @@
+[Unit]
+Description=SmartSpend markets worker (scans, scoring, Sunday retraining, Cody cleanup)
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+# Exactly one instance must run: the API only reads results and queues Refresh requests in market_jobs.
+User=smartspend
+Group=smartspend
+WorkingDirectory=/opt/smartspend
+EnvironmentFile=/opt/smartspend/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/smartspend/venv/bin/python -m markets.worker
+Restart=always
+RestartSec=10
+# Retraining peaks at ~2.5-4 GB; cap it so it can never starve Postgres and the API.
+MemoryMax=5G
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

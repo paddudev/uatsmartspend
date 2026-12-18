@@ -1,0 +1,19 @@
+[Unit]
+Description=SmartSpend API (uvicorn)
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=smartspend
+Group=smartspend
+WorkingDirectory=/opt/smartspend
+EnvironmentFile=/opt/smartspend/.env
+# One worker on purpose: the login replay-protection nonces (secure_payload.py) live in process memory.
+ExecStart=/opt/smartspend/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
